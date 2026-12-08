@@ -5,6 +5,7 @@
   ];
 
   networking.hostName = "dell3420";
+  networking.hostId = "1a2b3c4d";
 
   boot.loader.grub = {
     enable = true;

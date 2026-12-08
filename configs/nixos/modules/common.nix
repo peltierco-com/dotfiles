@@ -7,6 +7,7 @@
     isNormalUser = true;
     extraGroups = [ "wheel" "networkmanager" ];
     openssh.authorizedKeys.keys = [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK2/yZ0Bu9O9vtRg0HUetq5yeJIG19mg/sCET3K+soL0 nik.peltier@gmail.com" ];
+    hashedPassword = "$y$j9T$zkBmkGeVab3NuXcg9JQ88.$Unhrd3Z4CCJ1YBRvUjxc0PTJPXd5IYLL8hDNnPJpg17";
   };
 
   boot.supportedFilesystems = [ "zfs" ];

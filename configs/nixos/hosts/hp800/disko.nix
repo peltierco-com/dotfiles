@@ -8,13 +8,19 @@
           type = "gpt";
           partitions = {
             ESP = {
-              size = "512M";
+              size = "1G";
               type = "EF00";
               content = {
                 type = "filesystem";
                 format = "vfat";
                 mountpoint = "/boot";
                 mountOptions = [ "umask=0077" ];
+              };
+            };
+            swap = {
+              size = "4G";
+              content = {
+                type = "swap";
               };
             };
             zfs = {
@@ -24,20 +30,7 @@
                 pool = "zroot";
               };
             };
-          }
-          # Hosts that need swap get a real partition: swapfiles are not
-          # supported on ZFS and swap-on-zvol is deadlock-prone.
-          // (
-            # if swapSize != null then
-            #   {
-            #     swap = {
-            #       size = swapSize;
-            #       content.type = "swap";
-            #     };
-            #   }
-            # else
-              { }
-          );
+          };
         };
       };
     };

@@ -17,7 +17,7 @@
       # so kernels must be copied to the EFI partition where GRUB can access them.
       copyKernels = true;
     };
-    efi.canTouchEfiVariables = false;
+    efi.canTouchEfiVariables = true;
   };
 
   services.openssh.enable = true;

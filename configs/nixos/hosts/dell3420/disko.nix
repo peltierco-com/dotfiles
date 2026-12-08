@@ -25,6 +25,19 @@
               };
             };
           }
+          # Hosts that need swap get a real partition: swapfiles are not
+          # supported on ZFS and swap-on-zvol is deadlock-prone.
+          // (
+            if swapSize != null then
+              {
+                swap = {
+                  size = swapSize;
+                  content.type = "swap";
+                };
+              }
+            else
+              { }
+          );
         };
       };
     };

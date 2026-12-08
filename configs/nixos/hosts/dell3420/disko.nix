@@ -7,10 +7,6 @@
         content = {
           type = "gpt";
           partitions = {
-            boot = {
-            size = "1M";
-            type = "EF02"; # Required for BIOS/GRUB compatibility on many VPS providers
-            };
             ESP = {
               size = "512M";
               type = "EF00";

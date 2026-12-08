@@ -3,7 +3,7 @@
     disk = {
       main = {
         type = "disk";
-        device = "/dev/nvme0n1";
+        device = "/dev/disk/by-id/nvme-KBG50ZNS256G_NVMe_KIOXIA_256GB_923PGSD8Q69K";
         content = {
           type = "gpt";
           partitions = {

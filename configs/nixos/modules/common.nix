@@ -23,5 +23,5 @@
     efi.canTouchEfiVariables = true;
   };
 
-  environment.systemPackages = with pkgs; [ git vim nano curl ];
+  environment.systemPackages = with pkgs; [ git vim nano curl zsh];
 }

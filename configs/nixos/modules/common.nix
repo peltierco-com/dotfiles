@@ -1,4 +1,5 @@
 { pkgs, ... }: {
+  system.stateVersion = "26.11";
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
   time.timeZone = "America/Chicago";
 
@@ -23,5 +24,5 @@
     efi.canTouchEfiVariables = true;
   };
 
-  environment.systemPackages = with pkgs; [ git vim nano curl zsh wget];
+  environment.systemPackages = with pkgs; [ git vim nano curl zsh ];
 }

@@ -23,7 +23,7 @@
       # so kernels must be copied to the EFI partition where GRUB can access them.
       copyKernels = true;
     };
-    efi.canTouchEfiVariables = true;
+    efi.canTouchEfiVariables = false;
   };
 
   nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";

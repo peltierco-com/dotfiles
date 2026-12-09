@@ -22,6 +22,7 @@
       };
     in {
       nixosConfigurations = {
+        arm1 = mkHost "arm1" "aarch64-linux";
         hp800 = mkHost "hp800" "x86_64-linux";
         dell3420 = mkHost "dell3420" "x86_64-linux";
       };

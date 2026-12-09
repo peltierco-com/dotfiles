@@ -38,5 +38,5 @@ jobs:
           nix run github:nix-community/nixos-anywhere -- \
             --env-password \
             --build-on remote \
-            --flake ".#${{ inputs.flake_target }}" \
+            --flake "./configs/nixos#${{ inputs.flake_target }}" \
             --target-host "${{ inputs.user }}@${{ inputs.host }}"

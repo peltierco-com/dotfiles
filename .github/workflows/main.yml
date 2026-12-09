@@ -1,4 +1,4 @@
-name: Provision NixOS via nixos-anywhere
+name: Provision NixOS
 
 on:
   workflow_dispatch:

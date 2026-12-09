@@ -5,9 +5,11 @@ on:
     inputs:
       host:
         description: 'Target IP or hostname (e.g., 192.0.2.10)'
+        default: '192.168.64.177'
         required: true
       flake_target:
         description: 'Flake configuration name (e.g., my-server)'
+        default: 'hp800'
         required: true
       user:
         description: 'SSH user on target machine'

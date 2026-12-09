@@ -1,0 +1,41 @@
+name: Provision NixOS via nixos-anywhere
+
+on:
+  workflow_dispatch:
+    inputs:
+      host:
+        description: 'Target IP or hostname (e.g., 192.0.2.10)'
+        required: true
+      flake_target:
+        description: 'Flake configuration name (e.g., my-server)'
+        required: true
+      user:
+        description: 'SSH user on target machine'
+        default: 'root'
+        required: true
+
+jobs:
+  install-nixos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ inputs.host }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Run nixos-anywhere
+        run: |
+          nix run github:nix-community/nixos-anywhere -- \
+            --flake ".#${{ inputs.flake_target }}" \
+            --target-host "${{ inputs.user }}@${{ inputs.host }}"

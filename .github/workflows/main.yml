@@ -34,6 +34,7 @@ jobs:
       - name: Run nixos-anywhere
         env:
           SSHPASS: ${{ secrets.ISO_TEMP_PASSWORD }}
+          NIX_CONFIG: "extra-substituters = http://192.168.64.38:5000?priority=10 extra-trusted-public-keys = unraid-cache-1:Mw3JpJ9k025JZVa12N4+xFBGiFKUHfIh6i77rGryTek="
         run: |
           nix run github:nix-community/nixos-anywhere -- \
             --env-password \

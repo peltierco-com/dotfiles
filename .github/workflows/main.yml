@@ -4,12 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       host:
-        description: 'Target IP or hostname (e.g., 192.0.2.10)'
-        default: '192.168.64.177'
+        description: 'Target Tailscale IP, MagicDNS name, or LAN IP via subnet router'
         required: true
       flake_target:
         description: 'Flake configuration name (e.g., my-server)'
-        default: 'hp800'
         required: true
       user:
         description: 'SSH user on target machine'
@@ -23,21 +21,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@main
 
-      - name: Configure SSH
-        env:
-          SSH_PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
-        run: |
-          mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H "${{ inputs.host }}" >> ~/.ssh/known_hosts 2>/dev/null || true
-
       - name: Run nixos-anywhere
+        env:
+          SSHPASS: ${{ secrets.ISO_TEMP_PASSWORD }}
         run: |
           nix run github:nix-community/nixos-anywhere -- \
+            --env-password \
+            --build-on remote \
             --flake ".#${{ inputs.flake_target }}" \
             --target-host "${{ inputs.user }}@${{ inputs.host }}"

@@ -1,5 +1,8 @@
 name: Provision NixOS
 
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
     inputs:
@@ -40,3 +43,15 @@ jobs:
             --flake "./configs/nixos#${{ inputs.flake_target }}" \
             --generate-hardware-config nixos-generate-config ./configs/nixos/hosts/${{ inputs.flake_target }}/hardware-configuration.nix \
             --target-host "${{ inputs.user }}@${{ inputs.host }}"
+
+      - name: Commit and push hardware configuration
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ./configs/nixos/hosts/${{ inputs.flake_target }}/hardware-configuration.nix
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(${{ inputs.flake_target }}): update hardware-configuration.nix [skip ci]"
+            git push
+          else
+            echo "No hardware configuration changes to commit."
+          fi

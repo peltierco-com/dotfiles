@@ -19,27 +19,6 @@
   services.displayManager.gdm.enable = true;
   services.desktopManager.gnome.enable = true;
 
-  # --- Hyprland ---
-  programs.hyprland = {
-    enable = true;
-    withUWSM = true;
-    xwayland.enable = true;
-  };
-  xdg.portal = {
-    enable = true;
-    extraPortals = [
-      pkgs.xdg-desktop-portal-hyprland
-      pkgs.xdg-desktop-portal-gtk
-    ];
-    config = {
-      common.default = "gtk";
-      hyprland.default = [
-        "hyprland"
-        "gtk"
-      ];
-    };
-  };
-
   # --- Enable RDP ---
   services.xrdp = {
     enable = true;

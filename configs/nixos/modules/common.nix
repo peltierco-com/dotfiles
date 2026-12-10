@@ -42,6 +42,7 @@
     curl
     fio
     git
+    htop
     iperf3
     nano
     vim

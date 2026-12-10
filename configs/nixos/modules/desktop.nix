@@ -25,7 +25,6 @@
     withUWSM = true;
     xwayland.enable = true;
   };
-
   xdg.portal = {
     enable = true;
     extraPortals = [
@@ -39,6 +38,13 @@
         "gtk"
       ];
     };
+  };
+
+  # --- Enable RDP ---
+  services.xrdp = {
+    enable = true;
+    defaultWindowManager = "${pkgs.gnome-session}/bin/gnome-session"; # adjust to your desktop/WM
+    openFirewall = true;
   };
 
   # --- Desktop Applications ---

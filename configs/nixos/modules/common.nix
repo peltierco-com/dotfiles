@@ -1,6 +1,7 @@
 { pkgs, config, ... }: {
   system.stateVersion = "26.11";
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  nixpkgs.config.allowUnfree = true;
   system.autoUpgrade = {
     enable = true;
     flake = "github:peltierco-com/dotfiles/configs/nixos#${config.networking.hostName}";

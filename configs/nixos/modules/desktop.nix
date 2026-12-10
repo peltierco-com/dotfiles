@@ -20,12 +20,11 @@
   services.desktopManager.gnome.enable = true;
   
   # --- Enable RDP ---
- services.gnome.gnome-remote-desktop.enable = true;
- services.xrdp = {
-    enable = true;
-    defaultWindowManager = "${pkgs.gnome-session}/bin/gnome-session"; # adjust to your desktop/WM
-    openFirewall = true;
+  services.gnome.gnome-remote-desktop.enable = true;
+  systemd.services.gnome-remote-desktop = {
+    wantedBy = [ "graphical.target" ];
   };
+  networking.firewall.allowedTCPPorts = [ 3389 ];
   services.displayManager.autoLogin.enable = false;
   services.getty.autologinUser = null;
 

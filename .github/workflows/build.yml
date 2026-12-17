@@ -11,9 +11,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # joins the tailnet as tag:ci, which reaches only the attic node.
+      # Secrets reach pushes and same-repo PRs only, not forks.
+      - if: github.event_name == 'push' || !github.event.pull_request.head.repo.fork
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
       - uses: cachix/install-nix-action@v32
-      # builds .#checks (every host), skipping any already in a cache.
-      # Phase 2 adds Tailscale and the Attic substituter; Phase 3 adds push and the deploy branch.
+        with:
+          extra_nix_config: |
+            extra-substituters = ${{ vars.ATTIC_URL }}/fleet
+            extra-trusted-public-keys = ${{ vars.ATTIC_PUBLIC_KEY }}
+      - if: github.event_name == 'push'
+        run: nix shell --inputs-from . nixpkgs#attic-client -c attic login fleet "${{ vars.ATTIC_URL }}" "${{ secrets.ATTIC_TOKEN }}"
+      # builds .#checks (every host), skipping any already in a cache; on main, pushes new ones to Attic.
+      # Phase 3 adds the deploy branch.
       - run: >
-          nix shell --inputs-from . nixpkgs#nix-fast-build -c
+          nix shell --inputs-from . nixpkgs#nix-fast-build nixpkgs#attic-client -c
           nix-fast-build --no-nom --skip-cached
+          ${{ github.event_name == 'push' && '--attic-cache fleet' || '' }}

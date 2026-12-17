@@ -1,0 +1,4 @@
+.env
+tailscale/state/
+data/*
+!data/server.toml

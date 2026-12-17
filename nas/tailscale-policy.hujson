@@ -1,0 +1,14 @@
+// Tailscale access policy (admin console > Access controls). Merge into yours.
+// Tagged nodes (CI runners, cloud servers) reach only the cache, nothing else at home.
+{
+  "tagOwners": {
+    "tag:attic": ["autogroup:admin"],
+    "tag:ci":    ["autogroup:admin"],
+    "tag:cloud": ["autogroup:admin"],
+  },
+  "acls": [
+    // your own devices keep full access; replaces the default allow-all rule
+    { "action": "accept", "src": ["autogroup:member"], "dst": ["*:*"] },
+    { "action": "accept", "src": ["tag:ci", "tag:cloud"], "dst": ["tag:attic:443"] },
+  ],
+}

@@ -14,5 +14,5 @@
     authKeyParameters.preauthorized = true;
     extraUpFlags = [ "--advertise-tags=tag:cloud" ];
   };
-  # Phase 2: substituters = [ "https://attic.<tailnet>.ts.net/fleet" ... ]
+  # Phase 4: substituters = [ "https://attic.<tailnet>.ts.net/fleet" ] (off the LAN, via tailnet)
 }

@@ -1,0 +1,37 @@
+# Attic binary cache on the NAS. Copy this directory to /mnt/user/appdata/attic,
+# fill in .env, and run it with the Docker Compose Manager plugin.
+# The tailscale sidecar owns the network (LAN macvlan address + tailnet node);
+# attic shares it, so it answers on http://${ATTIC_IP}:8080 and https://attic.<tailnet>.ts.net.
+services:
+  tailscale:
+    image: tailscale/tailscale:stable
+    hostname: attic
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY}              # only needed for the first start
+      TS_EXTRA_ARGS: --advertise-tags=tag:attic
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - ./tailscale/state:/var/lib/tailscale
+      - ./tailscale/serve.json:/config/serve.json:ro
+    devices: [/dev/net/tun:/dev/net/tun]
+    cap_add: [net_admin]
+    networks:
+      lan: { ipv4_address: "${ATTIC_IP}" }
+    restart: unless-stopped
+
+  attic:
+    image: ghcr.io/zhaofengli/attic@sha256:18574aba70fc89d2b695273fbe2e7b2f8ad7e8e786b4cc535124fbe14bada1d0
+    command: [-f, /data/server.toml, --mode, monolithic]
+    environment:
+      ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64: ${ATTIC_TOKEN_SECRET}
+    volumes:
+      - ./data:/data                         # server.toml, sqlite db, chunk store
+    network_mode: service:tailscale
+    depends_on: [tailscale]
+    restart: unless-stopped
+
+networks:
+  lan:
+    external: true
+    name: ${LAN_NETWORK}                     # Unraid's existing macvlan network, e.g. br0

@@ -1,0 +1,12 @@
+# Who can decrypt what. After editing, run `sops updatekeys <file>` on each affected file.
+# Host keys: `ssh-to-age -i ssh_host_ed25519_key.pub`, then add the host to the rules below.
+keys:
+  - &admin age1REPLACE_WITH_ADMIN_PUBLIC_KEY        # password manager or YubiKey
+  - &recovery age1REPLACE_WITH_RECOVERY_PUBLIC_KEY  # kept offline
+creation_rules:
+  # - path_regex: hosts/<name>/secrets\.yaml$
+  #   key_groups: [{ age: [*admin, *recovery, *<name>] }]
+  - path_regex: secrets/cloud\.yaml$     # cloud servers only
+    key_groups: [{ age: [*admin, *recovery] }]
+  - path_regex: secrets/common\.yaml$    # every host
+    key_groups: [{ age: [*admin, *recovery] }]

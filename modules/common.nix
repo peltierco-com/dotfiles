@@ -1,0 +1,52 @@
+# Level 1: every host.
+{ config, lib, ... }:
+let
+  keys = import ../admin-keys.nix;
+  commonSecrets = ../secrets/common.yaml;
+in {
+  # Level 3: every optional service is available; profiles and hosts enable them.
+  imports = map (f: ./services/${f}) (builtins.attrNames (builtins.readDir ./services));
+
+  options.fleet.disk.device = lib.mkOption {
+    type = lib.types.str;   # no default: a host without one fails to evaluate
+    description = "/dev/disk/by-id path of the boot disk";
+  };
+
+  config = lib.mkMerge [
+    {
+      # Phase 2 adds the Attic substituter and its public key here.
+      nix.settings = {
+        connect-timeout = 5;   # off the LAN, fall through quickly
+        fallback = true;       # build locally rather than fail
+        experimental-features = [ "nix-command" "flakes" ];
+      };
+
+      # keep /nix and the boot menu from growing forever
+      nix.gc = { automatic = true; dates = "weekly"; options = "--delete-older-than 30d"; };
+      nix.optimise.automatic = true;
+      boot.loader.systemd-boot.configurationLimit = 10;
+      boot.loader.grub.configurationLimit = 10;   # cloud servers
+
+      # key-only SSH, and users exist only as declared here
+      services.openssh = {
+        enable = true;
+        settings = { PasswordAuthentication = false; KbdInteractiveAuthentication = false; };
+      };
+      users.mutableUsers = false;
+      users.users.root.openssh.authorizedKeys.keys = keys;
+      users.users.admin = {
+        isNormalUser = true;
+        extraGroups = [ "wheel" ];
+        openssh.authorizedKeys.keys = keys;
+      };
+
+      zramSwap.enable = true;
+    }
+
+    # admin's password, once secrets/common.yaml exists
+    (lib.mkIf (builtins.pathExists commonSecrets) {
+      sops.secrets.admin-password = { sopsFile = commonSecrets; neededForUsers = true; };
+      users.users.admin.hashedPasswordFile = config.sops.secrets.admin-password.path;
+    })
+  ];
+}

@@ -1,7 +1,7 @@
 // Tailscale access policy (admin console > Access controls). Merge into yours.
 // Tagged nodes (CI runners, cloud servers) reach only the cache, through the subnet route.
 {
-  "hosts": { "attic": "192.168.1.50" },   // ATTIC_IP
+  "hosts": { "attic": "192.168.64.50" },   // ATTIC_IP
   "tagOwners": {
     "tag:ci":    ["autogroup:admin"],
     "tag:cloud": ["autogroup:admin"],

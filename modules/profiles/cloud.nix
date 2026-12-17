@@ -5,7 +5,7 @@
   boot.kernelParams = [ "zfs.zfs_arc_max=536870912" ];   # 512 MiB ARC on small VMs
   documentation.enable = false;
 
-  # Cloud servers aren't on the home LAN: they reach attic.lan through the tailnet's subnet route.
+  # Cloud servers aren't on the home LAN: they reach the cache through the tailnet's subnet route.
   # OAuth client secret (auth_keys scope, tag:cloud); never expires.
   sops.secrets.tailscale-oauth.sopsFile = ../../secrets/cloud.yaml;
   services.tailscale = {

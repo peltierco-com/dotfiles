@@ -30,12 +30,11 @@ nas/               Attic compose stack for the NAS, Tailscale policy
 ## Binary cache (Attic on the NAS)
 
 1. Tailscale admin console:
-   - DNS: add split DNS for `lan`, pointing at your router, so tailnet clients resolve `attic.lan`.
-   - Access controls: merge in `nas/tailscale-policy.hujson` (set the `attic` address to `ATTIC_IP`).
+   - Access controls: merge in `nas/tailscale-policy.hujson` (`attic` is `ATTIC_IP`).
    - Trust credentials: an OAuth client for CI (scope Auth Keys, write, tag `tag:ci`).
 2. On the NAS, copy `nas/attic/` to `/mnt/user/appdata/attic` (on the SSD cache pool), copy
    `.env.example` to `.env` and fill it in, then start the stack with Compose Manager.
-   Point a LAN DNS record `attic.lan` at `ATTIC_IP`. The subnet router must advertise that subnet.
+   The subnet router must advertise the macvlan subnet.
 3. Mint tokens on the NAS, in `/mnt/user/appdata/attic`:
    ```sh
    atticadm() { docker compose exec attic atticadm -f /data/server.toml "$@"; }
@@ -46,7 +45,7 @@ nas/               Attic compose stack for the NAS, Tailscale policy
 4. Create the cache from any LAN machine:
    ```sh
    nix shell nixpkgs#attic-client
-   attic login fleet http://attic.lan:8080 <admin token>
+   attic login fleet http://192.168.64.50:8080 <admin token>
    attic cache create fleet
    attic cache configure fleet --public   # pull without a token; LAN and tailnet only
    attic cache info fleet                 # prints the public key
@@ -90,4 +89,4 @@ nix run github:nix-community/nixos-anywhere -- --flake .#$name --target-host roo
 Commit and push. Delete `hosts/placeholder` once a real host exists. To check that the host pulls
 from the cache, merge any change to it, wait for CI, then run
 `ssh root@<ip> nixos-rebuild boot --flake github:peltierco-com/dotfiles#<name>`: new paths should be
-copied from `http://attic.lan:8080/fleet`, not built.
+copied from `http://192.168.64.50:8080/fleet`, not built.

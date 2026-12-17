@@ -1,6 +1,6 @@
 # Attic binary cache on the NAS. Copy this directory to /mnt/user/appdata/attic,
 # fill in .env, and run it with the Docker Compose Manager plugin.
-# It sits on the LAN macvlan at http://${ATTIC_IP}:8080 (attic.lan); the tailnet reaches it
+# It sits on the LAN macvlan at http://${ATTIC_IP}:8080; the tailnet reaches it
 # through the subnet route that already covers that network.
 services:
   attic:

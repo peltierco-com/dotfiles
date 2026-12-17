@@ -30,13 +30,12 @@ nas/               Attic compose stack for the NAS, Tailscale policy
 ## Binary cache (Attic on the NAS)
 
 1. Tailscale admin console:
-   - DNS: turn on MagicDNS and HTTPS certificates.
-   - Access controls: merge in `nas/tailscale-policy.hujson`.
-   - Keys: an auth key for the NAS (tags `tag:attic`, pre-approved, not reusable).
+   - DNS: add split DNS for `lan`, pointing at your router, so tailnet clients resolve `attic.lan`.
+   - Access controls: merge in `nas/tailscale-policy.hujson` (set the `attic` address to `ATTIC_IP`).
    - Trust credentials: an OAuth client for CI (scope Auth Keys, write, tag `tag:ci`).
 2. On the NAS, copy `nas/attic/` to `/mnt/user/appdata/attic` (on the SSD cache pool), copy
-   `.env.example` to `.env` and fill it in, put your tailnet name in `data/server.toml`, then
-   start the stack with Compose Manager. Point a LAN DNS record `attic.lan` at `ATTIC_IP`.
+   `.env.example` to `.env` and fill it in, then start the stack with Compose Manager.
+   Point a LAN DNS record `attic.lan` at `ATTIC_IP`. The subnet router must advertise that subnet.
 3. Mint tokens on the NAS, in `/mnt/user/appdata/attic`:
    ```sh
    atticadm() { docker compose exec attic atticadm -f /data/server.toml "$@"; }
@@ -53,8 +52,8 @@ nas/               Attic compose stack for the NAS, Tailscale policy
    attic cache info fleet                 # prints the public key
    ```
 5. Put the public key in `modules/common.nix`. In the repo's Actions settings, add secrets
-   `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `ATTIC_TOKEN` (the ci token) and variables
-   `ATTIC_URL` (`https://attic.<tailnet>.ts.net`) and `ATTIC_PUBLIC_KEY`.
+   `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `ATTIC_TOKEN` (the ci token) and the variable
+   `ATTIC_PUBLIC_KEY`.
 
 Builds on main now push every host to the cache.
 

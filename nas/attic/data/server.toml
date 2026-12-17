@@ -1,5 +1,5 @@
 listen = "[::]:8080"
-api-endpoint = "https://attic.TAILNET.ts.net/"   # TAILNET: your tailnet's DNS name (admin console > DNS)
+api-endpoint = "http://attic.lan:8080/"
 
 [database]
 url = "sqlite:///data/server.db?mode=rwc"

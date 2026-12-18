@@ -1,0 +1,20 @@
+name: update-flake-lock
+on:
+  workflow_dispatch:
+  schedule: [{ cron: "0 6 * * 1" }]   # Mondays
+permissions: {}   # the App token does the writing
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      # a PR opened with GITHUB_TOKEN wouldn't trigger the build check
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+      - uses: DeterminateSystems/update-flake-lock@v29
+        with:
+          token: ${{ steps.app.outputs.token }}

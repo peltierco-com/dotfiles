@@ -25,8 +25,14 @@ nas/               Attic compose stack for the NAS, Tailscale policy
    nix shell nixpkgs#age -c age-keygen -o recovery.txt   # keep offline, e.g. on paper
    ```
    Then delete the local files. To edit secrets, point sops at the admin key with `SOPS_AGE_KEY_FILE`.
-3. `nix flake lock` and commit `flake.lock`.
-4. In the repo's security settings, turn on secret scanning and push protection.
+3. Set up [pass](https://www.passwordstore.org/), where the install script keeps host SSH keys and LUKS passphrases:
+   ```sh
+   nix shell nixpkgs#gnupg nixpkgs#pass
+   gpg --quick-generate-key "Your Name <you@example.com>"   # skip if you have a GPG key
+   pass init you@example.com
+   ```
+4. `nix flake lock` and commit `flake.lock`.
+5. In the repo's security settings, turn on secret scanning and push protection.
 
 ## Binary cache (Attic on the NAS)
 

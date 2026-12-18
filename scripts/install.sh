@@ -8,9 +8,14 @@ install -d -m755 "$root/etc/ssh"
 remote() { ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "root@$ip" "$@"; }
 
 # 1. identity: restore it (replacement) or create and store it (new host)
+if [ ! -f "${PASSWORD_STORE_DIR:-$HOME/.password-store}/.gpg-id" ]; then
+  echo "pass is not set up. Run: pass init <your-gpg-key-id>" >&2
+  exit 1
+fi
 if pass show "fleet/$name/ssh_host_key" > "$key" 2>/dev/null; then
   chmod 600 "$key"; ssh-keygen -y -f "$key" > "$key.pub"
 else
+  rm -f "$key"   # the failed pass show left an empty file
   ssh-keygen -q -t ed25519 -N "" -C "root@$name" -f "$key"
   pass insert -m "fleet/$name/ssh_host_key" < "$key" > /dev/null
 fi

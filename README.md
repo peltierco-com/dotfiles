@@ -11,6 +11,7 @@ modules/common.nix level 1: every host
 modules/profiles/  level 2: cloud, server, desktop, laptop (one per host)
 modules/services/  level 3: fleet.services.<name>.enable
 hosts/<name>/      default.nix, facter.json, secrets.yaml
+scripts/install.sh nix run .#install -- <name> <ip>
 .sops.yaml         who can decrypt what
 nas/               Attic compose stack for the NAS, Tailscale policy
 ```
@@ -68,25 +69,8 @@ Create `hosts/<name>/default.nix`:
 }
 ```
 
-Boot the target from the installer ISO (`nix build .#installer`) or a rescue system, then:
+Then install it with `nix run .#install -- <name> <ip>` (see the plan), and delete `hosts/placeholder` once a real host exists.
 
-```sh
-name=<name> ip=<target ip>
-ssh root@$ip ls -l /dev/disk/by-id/                      # boot disk for default.nix
-mkdir -p hosts/$name
-ssh root@$ip nix --extra-experimental-features 'nix-command flakes' \
-  run nixpkgs#nixos-facter > hosts/$name/facter.json
-git add hosts/$name                                     # flakes only see tracked files
-
-# host identity: save the private key in your password manager
-temp=$(mktemp -d); install -d -m755 "$temp/etc/ssh"
-ssh-keygen -q -t ed25519 -N "" -C "root@$name" -f "$temp/etc/ssh/ssh_host_ed25519_key"
-nix shell nixpkgs#ssh-to-age -c ssh-to-age < "$temp/etc/ssh/ssh_host_ed25519_key.pub"   # for .sops.yaml
-
-nix run github:nix-community/nixos-anywhere -- --flake .#$name --target-host root@$ip --extra-files "$temp"
-```
-
-Commit and push. Delete `hosts/placeholder` once a real host exists. To check that the host pulls
-from the cache, merge any change to it, wait for CI, then run
+To check that a host pulls from the cache, merge any change to it, wait for CI, then run
 `ssh root@<ip> nixos-rebuild boot --flake github:peltierco-com/dotfiles#<name>`: new paths should be
 copied from `http://192.168.64.50:8080/fleet`, not built.

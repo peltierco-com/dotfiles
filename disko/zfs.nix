@@ -1,4 +1,4 @@
-# Cloud servers, physical servers, desktops: ESP + ZFS pool on the boot disk.
+# Cloud servers and physical servers: ESP + ZFS pool on the boot disk.
 { config, ... }:
 let ds = mountpoint: { type = "zfs_fs"; inherit mountpoint; options.mountpoint = "legacy"; };
 in {

@@ -1,4 +1,4 @@
-# Laptops: ESP + LUKS + ext4 on the boot disk.
+# Workstations: ESP + LUKS + ext4 on the boot disk.
 { config, ... }: {
   disko.devices.disk.boot = {
     type = "disk";

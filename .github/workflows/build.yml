@@ -18,7 +18,9 @@ jobs:
           client-id: ${{ vars.APP_CLIENT_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - uses: actions/checkout@v7
-        with: { token: "${{ steps.app.outputs.token || github.token }}" }
+        with:
+          token: ${{ steps.app.outputs.token || github.token }}
+          fetch-depth: 0   # full history, so git can see deploy is behind and fast-forward it
       # joins the tailnet as tag:ci (the action accepts subnet routes itself), which reaches only the cache.
       # Secrets reach pushes and same-repo PRs only, not forks.
       - if: github.event_name == 'push' || !github.event.pull_request.head.repo.fork

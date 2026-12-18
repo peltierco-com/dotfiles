@@ -83,11 +83,12 @@ One-time setup:
 2. Create a private GitHub App under your account, no webhook, with read and write access to Contents and Pull
    requests only. Install it on `dotfiles` only. Save its Client ID as the Actions variable `APP_CLIENT_ID`
    and a private key as the Actions secret `APP_PRIVATE_KEY`. The weekly flake.lock PR uses it, because a PR
-   opened with the default token wouldn't run CI.
+   opened with the default token wouldn't run CI. CI also uses it to push `deploy`.
 3. Add `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET` to the repo's Dependabot secrets too, since Dependabot PRs
    can't read Actions secrets.
 4. Branch rules (Settings, Rules): `main` requires a PR and the `build` check, and blocks force pushes and
-   deletion; `deploy` blocks force pushes and deletion.
+   deletion. `deploy` blocks force pushes, deletion and all updates, with the App as its only bypass; CI
+   pushes `deploy` with the App's token.
 
 ## Adding a host
 

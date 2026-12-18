@@ -2,7 +2,7 @@ name: build
 on:
   push: { branches: [main] }
   pull_request:
-permissions: { contents: write }   # push deploy; fork PRs stay read-only
+permissions: { contents: read }
 concurrency:   # newest push wins
   group: build-${{ github.ref }}
   cancel-in-progress: true
@@ -10,7 +10,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # on main, the fleet App's token: the only actor allowed to push deploy
+      - if: github.event_name == 'push'
+        uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
       - uses: actions/checkout@v7
+        with: { token: "${{ steps.app.outputs.token || github.token }}" }
       # joins the tailnet as tag:ci (the action accepts subnet routes itself), which reaches only the cache.
       # Secrets reach pushes and same-repo PRs only, not forks.
       - if: github.event_name == 'push' || !github.event.pull_request.head.repo.fork

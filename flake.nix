@@ -44,7 +44,7 @@
           type = "app";
           program = lib.getExe (pkgs.writeShellApplication {
             inherit name;
-            runtimeInputs = with pkgs; [ nixos-anywhere ssh-to-age sops pass git openssh ];
+            runtimeInputs = with pkgs; [ nixos-anywhere ssh-to-age sops pass git openssh jq ];
             text = builtins.readFile ./scripts/${f};
           });
         }) (builtins.readDir ./scripts);

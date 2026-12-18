@@ -6,6 +6,11 @@ temp=$(mktemp -d); trap 'rm -rf "$temp"' EXIT
 root=$temp/root; key=$root/etc/ssh/ssh_host_ed25519_key
 install -d -m755 "$root/etc/ssh"
 remote() { ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "root@$ip" "$@"; }
+if [ ! -f "$host/default.nix" ]; then
+  echo "Create $host/default.nix first (see Adding a host in the README)." >&2
+  exit 1
+fi
+git add "$host"   # flakes only see tracked files, and the kexec phase already evaluates the host
 
 # 1. identity: restore it (replacement) or create and store it (new host)
 store=${PASSWORD_STORE_DIR:-$HOME/.password-store}

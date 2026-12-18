@@ -1,4 +1,4 @@
-# Shared by the desktop and laptop profiles.
+# Workstation setup for laptops (enabled by the laptop profile).
 { config, lib, ... }: {
   options.fleet.services.workstation.enable = lib.mkEnableOption "graphical workstation";
 

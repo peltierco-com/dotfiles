@@ -21,15 +21,9 @@ else
   pass insert -m "fleet/$name/ssh_host_key" < "$key" > /dev/null
 fi
 
-# 2. secrets: the host must be able to decrypt on first boot
-age=$(ssh-to-age < "$key.pub")
-if ! grep -q "$age" .sops.yaml; then
-  echo "Add $age to .sops.yaml as &$name and to its creation rules, then run this again." >&2
-  exit 1
-fi
-for f in secrets/*.yaml "$host/secrets.yaml"; do
-  if [ -f "$f" ]; then sops updatekeys -y "$f"; fi
-done
+# 2. secrets: record the host's age key, regenerate .sops.yaml, re-encrypt
+ssh-to-age < "$key.pub" > "$host/age.pub"
+bash scripts/sops-sync.sh
 
 # 3. hardware: boot the NixOS installer in RAM if needed, then scan
 nixos-anywhere --flake ".#$name" --phases kexec --target-host "root@$ip"   # --flake is required, but nothing is built

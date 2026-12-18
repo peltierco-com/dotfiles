@@ -10,21 +10,23 @@ disko/             zfs.nix (cloud, servers, desktops), luks-ext4.nix (laptops)
 modules/common.nix level 1: every host
 modules/profiles/  level 2: cloud, server, desktop, laptop (one per host)
 modules/services/  level 3: fleet.services.<name>.enable
-hosts/<name>/      default.nix, facter.json, secrets.yaml
+hosts/<name>/      default.nix, age.pub, facter.json, secrets.yaml
+keys/              admin.pub, recovery.pub (age public keys)
 scripts/install.sh nix run .#install -- <name> <ip>
-.sops.yaml         who can decrypt what
+scripts/sops-sync.sh nix run .#sops-sync: regenerate .sops.yaml, re-encrypt
+.sops.yaml         who can decrypt what (generated; don't edit)
 nas/               Attic compose stack for the NAS, Tailscale policy
 ```
 
 ## One-time setup
 
 1. Put your SSH public key in `admin-keys.nix`.
-2. Create the admin and recovery age keys, and put their public keys in `.sops.yaml`:
+2. Create the admin and recovery age keys, and put their public keys in `keys/admin.pub` and `keys/recovery.pub`:
    ```sh
    nix shell nixpkgs#age -c age-keygen -o admin.txt      # save in your password manager
    nix shell nixpkgs#age -c age-keygen -o recovery.txt   # keep offline, e.g. on paper
    ```
-   Then delete the local files. To edit secrets, point sops at the admin key with `SOPS_AGE_KEY_FILE`.
+   Then delete the local files and run `nix run .#sops-sync`. To edit secrets, point sops at the admin key with `SOPS_AGE_KEY_FILE`.
 3. Set up [pass](https://www.passwordstore.org/), where the install script keeps host SSH keys and LUKS passphrases:
    ```sh
    nix shell nixpkgs#gnupg nixpkgs#pass
@@ -75,7 +77,9 @@ Create `hosts/<name>/default.nix`:
 }
 ```
 
-Then install it with `nix run .#install -- <name> <ip>` (see the plan), and delete `hosts/placeholder` once a real host exists.
+Then install it with `nix run .#install -- <name> <ip>` (see the plan). It saves the host's age key in
+`hosts/<name>/age.pub`, regenerates `.sops.yaml` and re-encrypts the secrets, so commit and push `hosts/<name>/`,
+`.sops.yaml` and `secrets/` afterwards. To remove a host, delete its directory and run `nix run .#sops-sync`.
 
 To check that a host pulls from the cache, merge any change to it, wait for CI, then run
 `ssh root@<ip> nixos-rebuild boot --flake github:peltierco-com/dotfiles#<name>`: new paths should be

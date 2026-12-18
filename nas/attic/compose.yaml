@@ -11,10 +11,10 @@ services:
     volumes:
       - ./data:/data                         # server.toml, sqlite db, chunk store
     networks:
-      lan: { ipv4_address: "${ATTIC_IP}" }
+      macvlan: { ipv4_address: "${ATTIC_IP}" }
     restart: unless-stopped
 
 networks:
-  lan:
+  macvlan:
     external: true
     name: ${LAN_NETWORK}                     # Unraid's existing macvlan network, e.g. br0

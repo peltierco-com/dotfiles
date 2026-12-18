@@ -1,0 +1,20 @@
+# Attic binary cache on the NAS. Copy this directory to /mnt/user/appdata/attic,
+# fill in .env, and run it with the Docker Compose Manager plugin.
+# It sits on the LAN macvlan at http://${ATTIC_IP}:8080; the tailnet reaches it
+# through the subnet route that already covers that network.
+services:
+  attic:
+    image: ghcr.io/zhaofengli/attic@sha256:18574aba70fc89d2b695273fbe2e7b2f8ad7e8e786b4cc535124fbe14bada1d0
+    command: [-f, /data/server.toml, --mode, monolithic]
+    environment:
+      ATTIC_SERVER_TOKEN_RS256_SECRET_BASE64: ${ATTIC_TOKEN_SECRET}
+    volumes:
+      - ./data:/data                         # server.toml, sqlite db, chunk store
+    networks:
+      macvlan: { ipv4_address: "${ATTIC_IP}" }
+    restart: unless-stopped
+
+networks:
+  macvlan:
+    external: true
+    name: ${LAN_NETWORK}                     # Unraid's existing macvlan network, e.g. br0

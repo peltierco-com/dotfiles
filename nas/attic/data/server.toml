@@ -1,0 +1,18 @@
+listen = "[::]:8080"
+api-endpoint = "http://192.168.64.50:8080/"
+
+[database]
+url = "sqlite:///data/server.db?mode=rwc"
+
+[storage]
+type = "local"
+path = "/data/storage"
+
+[chunking]
+nar-size-threshold = 65536
+min-size = 16384
+avg-size = 65536
+max-size = 262144
+
+[garbage-collection]
+default-retention-period = "3 months"

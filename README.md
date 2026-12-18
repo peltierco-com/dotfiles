@@ -13,6 +13,7 @@ modules/services/  level 3: fleet.services.<name>.enable
 hosts/<name>/      default.nix, facter.json, secrets.yaml
 scripts/install.sh nix run .#install -- <name> <ip>
 .sops.yaml         who can decrypt what
+nas/               Attic compose stack for the NAS, Tailscale policy
 ```
 
 ## One-time setup
@@ -27,6 +28,35 @@ scripts/install.sh nix run .#install -- <name> <ip>
 3. `nix flake lock` and commit `flake.lock`.
 4. In the repo's security settings, turn on secret scanning and push protection.
 
+## Binary cache (Attic on the NAS)
+
+1. Tailscale admin console:
+   - Access controls: merge in `nas/tailscale-policy.hujson` (`attic` is `ATTIC_IP`).
+   - Trust credentials: an OAuth client for CI (scope Auth Keys, write, tag `tag:ci`).
+2. On the NAS, copy `nas/attic/` to `/mnt/user/appdata/attic` (on the SSD cache pool), copy
+   `.env.example` to `.env` and fill it in, then start the stack with Compose Manager.
+   The subnet router must advertise the macvlan subnet.
+3. Mint tokens on the NAS, in `/mnt/user/appdata/attic`:
+   ```sh
+   atticadm() { docker compose exec attic atticadm -f /data/server.toml "$@"; }
+   atticadm make-token --sub admin --validity '1 year' --pull '*' --push '*' \
+     --create-cache '*' --configure-cache '*' --configure-cache-retention '*' --destroy-cache '*' --delete '*'
+   atticadm make-token --sub ci --validity '1 year' --pull fleet --push fleet   # renew before it expires
+   ```
+4. Create the cache from any LAN machine:
+   ```sh
+   nix shell nixpkgs#attic-client
+   attic login fleet http://192.168.64.50:8080 <admin token>
+   attic cache create fleet
+   attic cache configure fleet --public   # pull without a token; LAN and tailnet only
+   attic cache info fleet                 # prints the public key
+   ```
+5. Put the public key in `modules/common.nix`. In the repo's Actions settings, add secrets
+   `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `ATTIC_TOKEN` (the ci token) and the variable
+   `ATTIC_PUBLIC_KEY`.
+
+Builds on main now push every host to the cache.
+
 ## Adding a host
 
 Create `hosts/<name>/default.nix`:
@@ -40,3 +70,7 @@ Create `hosts/<name>/default.nix`:
 ```
 
 Then install it with `nix run .#install -- <name> <ip>` (see the plan), and delete `hosts/placeholder` once a real host exists.
+
+To check that a host pulls from the cache, merge any change to it, wait for CI, then run
+`ssh root@<ip> nixos-rebuild boot --flake github:peltierco-com/dotfiles#<name>`: new paths should be
+copied from `http://192.168.64.50:8080/fleet`, not built.

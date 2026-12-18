@@ -16,6 +16,7 @@ scripts/install.sh nix run .#install -- <name> <ip>
 scripts/sops-sync.sh nix run .#sops-sync: regenerate .sops.yaml, re-encrypt
 .sops.yaml         who can decrypt what (generated; don't edit)
 nas/               Attic compose stack for the NAS, Tailscale policy
+.github/           build (every host, then deploy), weekly flake.lock PR, Dependabot
 ```
 
 ## One-time setup
@@ -65,6 +66,29 @@ nas/               Attic compose stack for the NAS, Tailscale policy
 
 Builds on main now push every host to the cache.
 
+## Deploys (comin)
+
+A merged PR is built by CI, pushed to the cache, and only then does the `deploy` branch move. Every host runs
+comin, which polls `deploy` each minute. Servers switch on their own; workstations build in the background and
+switch after you run `comin confirmation accept` (a desktop notification says when one is ready). Never push to
+`deploy` by hand. To roll back, `git revert` on main.
+
+To try a change on one host, push it to `testing-<name>`, rebased on main. comin activates it without adding a
+boot entry, so a reboot returns to `deploy`.
+
+One-time setup:
+
+1. A host installed before comin was added needs one manual switch, after the first build on main:
+   `ssh admin@<ip> sudo nixos-rebuild switch --flake github:peltierco-com/dotfiles/deploy#<name>`.
+2. Create a private GitHub App under your account, no webhook, with read and write access to Contents and Pull
+   requests only. Install it on `dotfiles` only. Save its Client ID as the Actions variable `APP_CLIENT_ID`
+   and a private key as the Actions secret `APP_PRIVATE_KEY`. The weekly flake.lock PR uses it, because a PR
+   opened with the default token wouldn't run CI.
+3. Add `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET` to the repo's Dependabot secrets too, since Dependabot PRs
+   can't read Actions secrets.
+4. Branch rules (Settings, Rules): `main` requires a PR and the `build` check, and blocks force pushes and
+   deletion; `deploy` blocks force pushes and deletion.
+
 ## Adding a host
 
 Create `hosts/<name>/default.nix`:
@@ -78,9 +102,9 @@ Create `hosts/<name>/default.nix`:
 ```
 
 Then install it with `nix run .#install -- <name> <ip>` (see the plan). It saves the host's age key in
-`hosts/<name>/age.pub`, regenerates `.sops.yaml` and re-encrypts the secrets, so commit and push `hosts/<name>/`,
-`.sops.yaml` and `secrets/` afterwards. To remove a host, delete its directory and run `nix run .#sops-sync`.
+`hosts/<name>/age.pub`, regenerates `.sops.yaml` and re-encrypts the secrets, so open a PR with `hosts/<name>/`,
+`.sops.yaml` and `secrets/` afterwards. Once it merges and builds, comin keeps the host current. To remove a host, delete its directory and run `nix run .#sops-sync`.
 
 To check that a host pulls from the cache, merge any change to it, wait for CI, then run
-`ssh admin@<ip> sudo nixos-rebuild boot --flake github:peltierco-com/dotfiles#<name>`: new paths should be
-copied from `http://192.168.64.50:8080/fleet`, not built.
+`ssh admin@<ip> journalctl -u comin -f`: new paths should be copied from `http://192.168.64.50:8080/fleet`,
+not built.

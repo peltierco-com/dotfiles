@@ -2,7 +2,7 @@ name: build
 on:
   push: { branches: [main] }
   pull_request:
-permissions: { contents: read }
+permissions: { contents: write }   # push deploy; fork PRs stay read-only
 concurrency:   # newest push wins
   group: build-${{ github.ref }}
   cancel-in-progress: true
@@ -27,8 +27,10 @@ jobs:
       - if: github.event_name == 'push'
         run: nix shell --inputs-from . nixpkgs#attic-client -c attic login fleet http://192.168.64.50:8080 "${{ secrets.ATTIC_TOKEN }}"
       # builds .#checks (every host), skipping any already in a cache; on main, pushes new ones to Attic.
-      # Phase 3 adds the deploy branch.
       - run: >
           nix shell --inputs-from . nixpkgs#nix-fast-build nixpkgs#attic-client -c
           nix-fast-build --no-nom --skip-cached
           ${{ github.event_name == 'push' && '--attic-cache fleet' || '' }}
+      # every host built and is cached: hosts' comin picks this commit up
+      - if: github.event_name == 'push'
+        run: git push origin HEAD:refs/heads/deploy

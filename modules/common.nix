@@ -43,6 +43,16 @@ in {
       security.sudo.wheelNeedsPassword = lib.mkDefault false;   # until admin has a password
 
       zramSwap.enable = true;
+
+      # pull-based deploys: follow the deploy branch, which CI moves only after every host built
+      services.comin = {
+        enable = true;
+        remotes = [{
+          name = "origin";
+          url = "https://github.com/peltierco-com/dotfiles.git";   # public repo: no token
+          branches.main.name = "deploy";
+        }];
+      };
     }
 
     # admin's password, once secrets/common.yaml exists

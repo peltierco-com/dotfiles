@@ -32,15 +32,15 @@ in {
       # key-only SSH, and users exist only as declared here
       services.openssh = {
         enable = true;
-        settings = { PasswordAuthentication = false; KbdInteractiveAuthentication = false; };
+        settings = { PasswordAuthentication = false; KbdInteractiveAuthentication = false; PermitRootLogin = "no"; };
       };
       users.mutableUsers = false;
-      users.users.root.openssh.authorizedKeys.keys = keys;
-      users.users.admin = {
+      users.users.admin = {   # log in as admin, sudo for root
         isNormalUser = true;
         extraGroups = [ "wheel" ];
         openssh.authorizedKeys.keys = keys;
       };
+      security.sudo.wheelNeedsPassword = lib.mkDefault false;   # until admin has a password
 
       zramSwap.enable = true;
     }
@@ -49,6 +49,7 @@ in {
     (lib.mkIf (builtins.pathExists commonSecrets) {
       sops.secrets.admin-password = { sopsFile = commonSecrets; neededForUsers = true; };
       users.users.admin.hashedPasswordFile = config.sops.secrets.admin-password.path;
+      security.sudo.wheelNeedsPassword = true;
     })
   ];
 }

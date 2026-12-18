@@ -4,7 +4,7 @@ NixOS fleet: one flake declares every host. See the fleet plan for the full desi
 
 ```
 flake.nix          hosts are discovered from hosts/<name>/
-admin-keys.nix     SSH keys for root and admin on every host and the installer
+admin-keys.nix     SSH keys for admin on every host (root only on the installer)
 installer.nix      nix build .#installer -> ISO for physical machines
 disko/             zfs.nix (cloud, servers), luks-ext4.nix (laptops)
 modules/common.nix level 1: every host
@@ -82,5 +82,5 @@ Then install it with `nix run .#install -- <name> <ip>` (see the plan). It saves
 `.sops.yaml` and `secrets/` afterwards. To remove a host, delete its directory and run `nix run .#sops-sync`.
 
 To check that a host pulls from the cache, merge any change to it, wait for CI, then run
-`ssh root@<ip> nixos-rebuild boot --flake github:peltierco-com/dotfiles#<name>`: new paths should be
+`ssh admin@<ip> sudo nixos-rebuild boot --flake github:peltierco-com/dotfiles#<name>`: new paths should be
 copied from `http://192.168.64.50:8080/fleet`, not built.

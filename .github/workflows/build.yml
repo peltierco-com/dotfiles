@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # joins the tailnet as tag:ci, which reaches only the cache (via the home subnet route).
+      # joins the tailnet as tag:ci (the action accepts subnet routes itself), which reaches only the cache.
       # Secrets reach pushes and same-repo PRs only, not forks.
       - if: github.event_name == 'push' || !github.event.pull_request.head.repo.fork
         uses: tailscale/github-action@v4
@@ -19,7 +19,6 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: tag:ci
-          args: --accept-routes
       - uses: cachix/install-nix-action@v32
         with:
           extra_nix_config: |

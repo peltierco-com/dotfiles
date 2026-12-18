@@ -11,7 +11,7 @@
   services.tailscale = {
     enable = true;
     authKeyFile = config.sops.secrets.tailscale-oauth.path;
-    authKeyParameters.preauthorized = true;
+    authKeyParameters = { preauthorized = true; ephemeral = false; };   # OAuth keys default to ephemeral
     extraUpFlags = [ "--advertise-tags=tag:cloud" "--accept-routes" ];
   };
 }

@@ -14,6 +14,7 @@ hosts/<name>/      default.nix, age.pub, facter.json, secrets.yaml
 keys/              admin.pub, recovery.pub (age public keys)
 scripts/install.sh nix run .#install -- <name> <ip>
 scripts/sops-sync.sh nix run .#sops-sync: regenerate .sops.yaml, re-encrypt
+scripts/status.sh  nix run .#status: which deploy commit each host runs
 .sops.yaml         who can decrypt what (generated; don't edit)
 nas/               Attic compose stack for the NAS, Tailscale policy
 .github/           build (every host, then deploy), weekly flake.lock PR, Dependabot
@@ -102,10 +103,56 @@ Create `hosts/<name>/default.nix`:
 }
 ```
 
-Then install it with `nix run .#install -- <name> <ip>` (see the plan). It saves the host's age key in
+Boot the target: physical machines from the installer ISO (`nix build .#installer`), cloud servers in their
+provider's rescue system. Then run `nix run .#install -- <name> <ip>` (see the plan). It saves the host's age key in
 `hosts/<name>/age.pub`, regenerates `.sops.yaml` and re-encrypts the secrets, so open a PR with `hosts/<name>/`,
-`.sops.yaml` and `secrets/` afterwards. Once it merges and builds, comin keeps the host current. To remove a host, delete its directory and run `nix run .#sops-sync`.
+`.sops.yaml` and `secrets/` afterwards. Once it merges and builds, comin keeps the host current. Add a `Host <name>`
+entry with its IP to `~/.ssh/config` (`User admin`), so `ssh <name>` and `nix run .#status` reach it.
+
+Install the physical servers first, then the cloud servers, then the workstations.
+
+### Admin password (before the first workstation)
+
+Workstations log in at GDM as admin, which has no password until `secrets/common.yaml` exists. Once it does, every
+host also asks for it on `sudo`.
+
+```sh
+nix shell nixpkgs#mkpasswd -c mkpasswd -m yescrypt         # prints the hash
+SOPS_AGE_KEY_FILE=admin.txt sops secrets/common.yaml       # add: admin-password: <hash>
+```
+
+### Cloud servers (Hetzner Cloud)
+
+Once, before the first one:
+
+1. Tailscale admin console, Trust credentials: an OAuth client with scope Auth Keys (write) and tag `tag:cloud`.
+   Make sure your access policy has the `tag:cloud` lines from `nas/tailscale-policy.hujson`.
+2. Store its secret: `SOPS_AGE_KEY_FILE=admin.txt sops secrets/cloud.yaml`, with `tailscale-oauth: tskey-client-...`.
+   Commit it; the install script adds each cloud host as a recipient.
+
+Per server: create an x86 VM (CI only builds x86_64), Debian image, with your SSH key. In the console,
+enable Rescue (linux64) and reboot, then use `profiles/cloud.nix` and the disk from
+`ssh root@<ip> ls -l /dev/disk/by-id/` (`scsi-0QEMU_QEMU_HARDDISK_...`), and install as above.
+
+### Workstations
+
+Store the disk passphrase before installing: `pass insert fleet/<name>/luks`. The install script passes it to
+disko, and you type it at each boot. Updates wait for `comin confirmation accept`.
+
+## Replacing a host
+
+Same name, new machine or disk: boot it as for a new host and run `nix run .#install -- <name> <ip>`. The script
+restores the host's SSH key from pass, so its secrets decrypt with no re-encryption. Commit the new `facter.json`.
+Data in `/var/lib` is not carried over. Rehearse this once on a server before you depend on it.
+
+To remove a host, delete its directory and run `nix run .#sops-sync`. For a cloud server, also remove its node in the
+Tailscale console. If it was compromised, rotate every secret it could read.
+
+## Fleet status
+
+`nix run .#status` shows, for each host, the commit comin last deployed and whether it is `current` with `deploy`.
+A workstation stays `behind` until you accept its update; a host on `testing-<name>` shows as `behind` too.
 
 To check that a host pulls from the cache, merge any change to it, wait for CI, then run
-`ssh admin@<ip> journalctl -u comin -f`: new paths should be copied from `http://192.168.64.50:8080/fleet`,
+`ssh <name> journalctl -u comin -f`: new paths should be copied from `http://192.168.64.50:8080/fleet`,
 not built.

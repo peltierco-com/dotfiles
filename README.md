@@ -11,6 +11,7 @@ modules/common.nix level 1: every host
 modules/profiles/  level 2: cloud, server, desktop, laptop (one per host)
 modules/services/  level 3: fleet.services.<name>.enable
 hosts/<name>/      default.nix, facter.json, secrets.yaml
+scripts/install.sh nix run .#install -- <name> <ip>
 .sops.yaml         who can decrypt what
 ```
 
@@ -38,4 +39,4 @@ Create `hosts/<name>/default.nix`:
 }
 ```
 
-Then install it with nixos-anywhere as described in the plan, and delete `hosts/placeholder` once a real host exists.
+Then install it with `nix run .#install -- <name> <ip>` (see the plan), and delete `hosts/placeholder` once a real host exists.

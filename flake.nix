@@ -12,6 +12,7 @@
   outputs = inputs@{ self, nixpkgs, ... }:
     let
       lib = nixpkgs.lib;
+      pkgs = nixpkgs.legacyPackages.x86_64-linux;
       ifExists = f: lib.mkIf (builtins.pathExists f) f;   # file appears after first install
       host = name: let dir = ./hosts/${name}; in lib.nixosSystem {
         specialArgs = { inherit inputs; };
@@ -37,5 +38,15 @@
       # nix build .#installer -> ISO for physical machines, with your SSH key
       packages.x86_64-linux.installer =
         (lib.nixosSystem { modules = [ ./installer.nix ]; }).config.system.build.isoImage;
+      # nix run .#<name> runs scripts/<name>.sh with tools pinned by flake.lock
+      apps.x86_64-linux = lib.mapAttrs' (f: _: let name = lib.removeSuffix ".sh" f; in
+        lib.nameValuePair name {
+          type = "app";
+          program = lib.getExe (pkgs.writeShellApplication {
+            inherit name;
+            runtimeInputs = with pkgs; [ nixos-anywhere ssh-to-age sops pass git openssh ];
+            text = builtins.readFile ./scripts/${f};
+          });
+        }) (builtins.readDir ./scripts);
     };
 }

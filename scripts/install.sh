@@ -32,7 +32,7 @@ for f in secrets/*.yaml "$host/secrets.yaml"; do
 done
 
 # 3. hardware: boot the NixOS installer in RAM if needed, then scan
-nixos-anywhere --phases kexec --target-host "root@$ip"
+nixos-anywhere --flake ".#$name" --phases kexec --target-host "root@$ip"   # --flake is required, but nothing is built
 remote nix --extra-experimental-features 'nix-command flakes' run nixpkgs#nixos-facter > "$host/facter.json"
 git add "$host" .sops.yaml secrets   # flakes only see tracked files
 

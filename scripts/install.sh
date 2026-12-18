@@ -29,7 +29,8 @@ bash scripts/sops-sync.sh
 nixos-anywhere --flake ".#$name" --phases kexec --target-host "root@$ip"   # --flake is required, but nothing is built
 # one string: ssh joins its arguments, so the remote shell would split 'nix-command flakes'
 remote "nix --extra-experimental-features 'nix-command flakes' run nixpkgs#nixos-facter" > "$host/facter.json"
-git add "$host" .sops.yaml secrets   # flakes only see tracked files
+git add "$host" .sops.yaml   # flakes only see tracked files
+if [ -d secrets ]; then git add secrets; fi
 
 # 4. install, with the laptop LUKS passphrase if one is stored
 args=()

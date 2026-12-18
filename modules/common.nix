@@ -42,7 +42,7 @@ in {
       };
       security.sudo.wheelNeedsPassword = lib.mkDefault false;   # until admin has a password
 
-      zramSwap.enable = true;
+      zramSwap.enable = "yes";   # deliberately broken: CI must block this
 
       # pull-based deploys: follow the deploy branch, which CI moves only after every host built
       services.comin = {

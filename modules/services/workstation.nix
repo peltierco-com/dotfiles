@@ -6,6 +6,5 @@
     networking.networkmanager.enable = true;
     users.users.admin.extraGroups = [ "networkmanager" ];
     services.pipewire = { enable = true; pulse.enable = true; };
-    # TODO: pick a desktop environment, e.g. services.desktopManager.plasma6.enable = true;
   };
 }

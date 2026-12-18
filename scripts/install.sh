@@ -37,7 +37,7 @@ remote "nix --extra-experimental-features 'nix-command flakes' run nixpkgs#nixos
 git add "$host" .sops.yaml   # flakes only see tracked files
 if [ -d secrets ]; then git add secrets; fi
 
-# 4. install, with the laptop LUKS passphrase if one is stored
+# 4. install, with the workstation LUKS passphrase if one is stored
 args=()
 if [ -f "$store/fleet/$name/luks.gpg" ]; then
   pass show "fleet/$name/luks" > "$temp/luks"

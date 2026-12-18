@@ -27,7 +27,8 @@ bash scripts/sops-sync.sh
 
 # 3. hardware: boot the NixOS installer in RAM if needed, then scan
 nixos-anywhere --flake ".#$name" --phases kexec --target-host "root@$ip"   # --flake is required, but nothing is built
-remote nix --extra-experimental-features 'nix-command flakes' run nixpkgs#nixos-facter > "$host/facter.json"
+# one string: ssh joins its arguments, so the remote shell would split 'nix-command flakes'
+remote "nix --extra-experimental-features 'nix-command flakes' run nixpkgs#nixos-facter" > "$host/facter.json"
 git add "$host" .sops.yaml secrets   # flakes only see tracked files
 
 # 4. install, with the laptop LUKS passphrase if one is stored

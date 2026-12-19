@@ -8,6 +8,10 @@ for d in hosts/*/; do
   if ! rev=$(ssh -o BatchMode=yes -o ConnectTimeout=5 "root@$name" nixos-version --configuration-revision 2>/dev/null); then
     printf '%-12s unreachable\n' "$name"; continue
   fi
-  if [ "$rev" = "$deploy" ]; then state=current; else state=behind; fi
+  case $rev in
+    "$deploy") state=current ;;
+    *-dirty) state="dirty (deployed with uncommitted changes)" ;;
+    *) state=behind ;;
+  esac
   printf '%-12s %-8s %s\n' "$name" "${rev:0:8}" "$state"
 done

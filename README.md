@@ -160,7 +160,8 @@ Tailscale console. If it was compromised, rotate every secret it could read.
 
 ## Fleet status
 
-`nix run .#status` shows, for each host, the commit it runs and whether it is `current` with `deploy`.
+`nix run .#status` shows, for each host, the commit it runs and whether it is `current` with `deploy`, `behind`,
+or `dirty` (deployed from a checkout with uncommitted changes; the commit shown is the one those changes sit on).
 
 To check that a host pulls from the cache, merge any change to it, wait for CI, then deploy it: the output should
 show paths copied from `http://192.168.64.50:8080/fleet`, not built.

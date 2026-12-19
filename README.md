@@ -14,11 +14,11 @@ hosts/<name>/      default.nix, age.pub, facter.json, secrets.yaml
 keys/              admin.pub, recovery.pub (age public keys)
 scripts/install.sh nix run .#install -- <name> <ip>
 scripts/sops-sync.sh nix run .#sops-sync: regenerate .sops.yaml, re-encrypt
-scripts/deploy.sh  nix run .#deploy -- [switch|boot|test] [name...]
+scripts/deploy.sh  nix run .#deploy -- [-b <branch>] [switch|boot|test] [name...]
 scripts/status.sh  nix run .#status: which commit each host runs
 .sops.yaml         who can decrypt what (generated; don't edit)
 nas/               Attic compose stack for the NAS, Tailscale policy
-.github/           build (every host, into the cache), weekly flake.lock PR, Dependabot
+.github/           build (every host, then deploy), weekly flake.lock PR, Dependabot
 ```
 
 ## One-time setup
@@ -70,31 +70,36 @@ Builds on main now push every host to the cache.
 
 ## Deploys
 
-Merge a PR, wait for CI to build every host into the cache, then from an up-to-date `main`:
+A merged PR is built by CI, pushed to the cache, and only then does the `deploy` branch move. Never push to
+`deploy` by hand. Then deploy it:
 
 ```sh
-nix run .#deploy                    # switch every host
-nix run .#deploy -- dell3420        # one host
-nix run .#deploy -- boot hp800      # activate at next reboot
-nix run .#deploy -- test hp800      # activate without a boot entry; a reboot undoes it
+nix run .#deploy                         # every host, from GitHub's deploy branch
+nix run .#deploy -- -b testing           # every host, from another GitHub branch
+nix run .#deploy -- hp800 dell3420       # these hosts, from this checkout
+nix run .#deploy -- -b deploy hp800      # these hosts, from a GitHub branch
+nix run .#deploy -- boot dell3420        # activate at next reboot
+nix run .#deploy -- test hp800           # activate without a boot entry; a reboot undoes it
 ```
 
-Each host builds its own system over SSH as `root@<name>`, so it copies from the cache instead of from your
-machine; a commit CI hasn't built yet still works, it just builds on the host. Hosts that are off or unreachable
-are listed at the end; deploy them later. To roll back, `git revert` on main and deploy, or pick an older boot entry.
+Deploying every host always comes from GitHub, never from your checkout. Each host builds its own system over SSH
+as `root@<name>`, so it copies from the cache instead of from your machine; a commit CI hasn't built still works, it
+just builds on the host. Hosts that are off or unreachable are listed at the end; deploy them later. To roll back,
+`git revert` on main and deploy once CI moves `deploy`, or pick an older boot entry.
 
 One-time setup:
 
 1. A host installed before this change still runs comin and refuses root. Once this is on main and built, switch it
-   once from the host: `ssh <name> sudo nixos-rebuild switch --flake github:peltierco-com/dotfiles#<name>`.
+   once from the host: `ssh <name> sudo nixos-rebuild switch --flake github:peltierco-com/dotfiles/deploy#<name>`.
 2. Create a private GitHub App under your account, no webhook, with read and write access to Contents and Pull
    requests only. Install it on `dotfiles` only. Save its Client ID as the Actions variable `APP_CLIENT_ID`
    and a private key as the Actions secret `APP_PRIVATE_KEY`. The weekly flake.lock PR uses it, because a PR
-   opened with the default token wouldn't run CI.
+   opened with the default token wouldn't run CI. CI also uses it to push `deploy`.
 3. Add `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET` to the repo's Dependabot secrets too, since Dependabot PRs
    can't read Actions secrets.
 4. Branch rules (Settings, Rules): `main` requires a PR and the `build` check, and blocks force pushes and
-   deletion.
+   deletion. `deploy` blocks force pushes, deletion and all updates, with the App as its only bypass; CI
+   pushes `deploy` with the App's token.
 
 ## Adding a host
 
@@ -155,7 +160,7 @@ Tailscale console. If it was compromised, rotate every secret it could read.
 
 ## Fleet status
 
-`nix run .#status` shows, for each host, the commit it runs and whether it is `current` with `main`.
+`nix run .#status` shows, for each host, the commit it runs and whether it is `current` with `deploy`.
 
 To check that a host pulls from the cache, merge any change to it, wait for CI, then deploy it: the output should
 show paths copied from `http://192.168.64.50:8080/fleet`, not built.

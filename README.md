@@ -145,8 +145,8 @@ enable Rescue (linux64) and reboot, then use `profiles/cloud.nix` and the disk f
 
 ### Workstations
 
-Store the disk passphrase before installing: `pass insert fleet/<name>/luks`. The install script passes it to
-disko, and you type it at each boot.
+The install script asks for the disk passphrase, stores it in pass as `fleet/<name>/luks` and passes it to disko.
+You type it at each boot. A replacement reuses the stored one.
 
 ## Replacing a host
 

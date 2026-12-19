@@ -25,6 +25,12 @@ else
   ssh-keygen -q -t ed25519 -N "" -C "root@$name" -f "$key"
   pass insert -m "fleet/$name/ssh_host_key" < "$key" > /dev/null
 fi
+# LUKS hosts: ask for the disk passphrase now, unless one is stored (replacement)
+luks=$(nix eval ".#nixosConfigurations.$name.config.boot.initrd.luks.devices" --apply 'd: d != {}')
+if [ "$luks" = true ] && [ ! -f "$store/fleet/$name/luks.gpg" ]; then
+  echo "Set the disk passphrase for $name (typed at each boot)."
+  pass insert "fleet/$name/luks" || exit 1
+fi
 
 # 2. secrets: record the host's age key, regenerate .sops.yaml, re-encrypt
 ssh-to-age < "$key.pub" > "$host/age.pub"
@@ -37,9 +43,9 @@ remote "nix --extra-experimental-features 'nix-command flakes' run nixpkgs#nixos
 git add "$host" .sops.yaml   # flakes only see tracked files
 if [ -d secrets ]; then git add secrets; fi
 
-# 4. install, with the workstation LUKS passphrase if one is stored
+# 4. install, with the LUKS passphrase
 args=()
-if [ -f "$store/fleet/$name/luks.gpg" ]; then
+if [ "$luks" = true ]; then
   pass show "fleet/$name/luks" > "$temp/luks"
   args=(--disk-encryption-keys /tmp/secret.key "$temp/luks")
 fi

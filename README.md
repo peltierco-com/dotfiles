@@ -4,7 +4,7 @@ NixOS fleet: one flake declares every host. See the fleet plan for the full desi
 
 ```
 flake.nix          hosts are discovered from hosts/<name>/
-admin-keys.nix     SSH keys for admin on every host (root only on the installer)
+admin-keys.nix     SSH keys for admin and root on every host
 installer.nix      nix build .#installer -> ISO for physical machines
 disko/             zfs.nix (cloud, servers), luks-ext4.nix (workstations)
 modules/common.nix level 1: every host
@@ -14,7 +14,8 @@ hosts/<name>/      default.nix, age.pub, facter.json, secrets.yaml
 keys/              admin.pub, recovery.pub (age public keys)
 scripts/install.sh nix run .#install -- <name> <ip>
 scripts/sops-sync.sh nix run .#sops-sync: regenerate .sops.yaml, re-encrypt
-scripts/status.sh  nix run .#status: which deploy commit each host runs
+scripts/deploy.sh  nix run .#deploy -- [-b <branch>] [switch|boot|test] [name...]
+scripts/status.sh  nix run .#status: which commit each host runs
 .sops.yaml         who can decrypt what (generated; don't edit)
 nas/               Attic compose stack for the NAS, Tailscale policy
 .github/           build (every host, then deploy), weekly flake.lock PR, Dependabot
@@ -67,20 +68,29 @@ nas/               Attic compose stack for the NAS, Tailscale policy
 
 Builds on main now push every host to the cache.
 
-## Deploys (comin)
+## Deploys
 
-A merged PR is built by CI, pushed to the cache, and only then does the `deploy` branch move. Every host runs
-comin, which polls `deploy` each minute. Servers switch on their own; workstations build in the background and
-switch after you run `comin confirmation accept` (a desktop notification says when one is ready). Never push to
-`deploy` by hand. To roll back, `git revert` on main.
+A merged PR is built by CI, pushed to the cache, and only then does the `deploy` branch move. Never push to
+`deploy` by hand. Then deploy it:
 
-To try a change on one host, push it to `testing-<name>`, rebased on main. comin activates it without adding a
-boot entry, so a reboot returns to `deploy`.
+```sh
+nix run .#deploy                         # every host, from GitHub's deploy branch
+nix run .#deploy -- -b testing           # every host, from another GitHub branch
+nix run .#deploy -- hp800 dell3420       # these hosts, from this checkout
+nix run .#deploy -- -b deploy hp800      # these hosts, from a GitHub branch
+nix run .#deploy -- boot dell3420        # activate at next reboot
+nix run .#deploy -- test hp800           # activate without a boot entry; a reboot undoes it
+```
+
+Deploying every host always comes from GitHub, never from your checkout. Each host builds its own system over SSH
+as `root@<name>`, so it copies from the cache instead of from your machine; a commit CI hasn't built still works, it
+just builds on the host. Hosts that are off or unreachable are listed at the end; deploy them later. To roll back,
+`git revert` on main and deploy once CI moves `deploy`, or pick an older boot entry.
 
 One-time setup:
 
-1. A host installed before comin was added needs one manual switch, after the first build on main:
-   `ssh admin@<ip> sudo nixos-rebuild switch --flake github:peltierco-com/dotfiles/deploy#<name>`.
+1. A host installed before this change still runs comin and refuses root. Once this is on main and built, switch it
+   once from the host: `ssh <name> sudo nixos-rebuild switch --flake github:peltierco-com/dotfiles/deploy#<name>`.
 2. Create a private GitHub App under your account, no webhook, with read and write access to Contents and Pull
    requests only. Install it on `dotfiles` only. Save its Client ID as the Actions variable `APP_CLIENT_ID`
    and a private key as the Actions secret `APP_PRIVATE_KEY`. The weekly flake.lock PR uses it, because a PR
@@ -106,8 +116,8 @@ Create `hosts/<name>/default.nix`:
 Boot the target: physical machines from the installer ISO (`nix build .#installer`), cloud servers in their
 provider's rescue system. Then run `nix run .#install -- <name> <ip>` (see the plan). It saves the host's age key in
 `hosts/<name>/age.pub`, regenerates `.sops.yaml` and re-encrypts the secrets, so open a PR with `hosts/<name>/`,
-`.sops.yaml` and `secrets/` afterwards. Once it merges and builds, comin keeps the host current. Add a `Host <name>`
-entry with its IP to `~/.ssh/config` (`User admin`), so `ssh <name>` and `nix run .#status` reach it.
+`.sops.yaml` and `secrets/` afterwards. Add a `Host <name>` entry with its IP to `~/.ssh/config` (`User admin`), so
+`ssh <name>`, `nix run .#deploy` and `nix run .#status` reach it.
 
 Install the physical servers first, then the cloud servers, then the workstations.
 
@@ -137,7 +147,7 @@ enable Rescue (linux64) and reboot, then use `profiles/cloud.nix` and the disk f
 ### Workstations
 
 Store the disk passphrase before installing: `pass insert fleet/<name>/luks`. The install script passes it to
-disko, and you type it at each boot. Updates wait for `comin confirmation accept`.
+disko, and you type it at each boot.
 
 ## Replacing a host
 
@@ -150,9 +160,7 @@ Tailscale console. If it was compromised, rotate every secret it could read.
 
 ## Fleet status
 
-`nix run .#status` shows, for each host, the commit comin last deployed and whether it is `current` with `deploy`.
-A workstation stays `behind` until you accept its update; a host on `testing-<name>` shows as `behind` too.
+`nix run .#status` shows, for each host, the commit it runs and whether it is `current` with `deploy`.
 
-To check that a host pulls from the cache, merge any change to it, wait for CI, then run
-`ssh <name> journalctl -u comin -f`: new paths should be copied from `http://192.168.64.50:8080/fleet`,
-not built.
+To check that a host pulls from the cache, merge any change to it, wait for CI, then deploy it: the output should
+show paths copied from `http://192.168.64.50:8080/fleet`, not built.

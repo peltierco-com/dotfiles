@@ -5,8 +5,6 @@
     disko.inputs.nixpkgs.follows = "nixpkgs";
     sops-nix.url = "github:Mic92/sops-nix";
     sops-nix.inputs.nixpkgs.follows = "nixpkgs";
-    comin.url = "github:nlewo/comin";
-    comin.inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs = inputs@{ self, nixpkgs, ... }:
@@ -19,11 +17,11 @@
         modules = [
           inputs.disko.nixosModules.disko
           inputs.sops-nix.nixosModules.sops
-          inputs.comin.nixosModules.comin
           ./modules/common.nix
           dir
           {
             networking.hostName = name;
+            system.configurationRevision = self.rev or self.dirtyRev or "unknown";   # read by status
             nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";   # until facter.json exists
             hardware.facter.reportPath = ifExists (dir + "/facter.json");
             sops.defaultSopsFile = ifExists (dir + "/secrets.yaml");
@@ -44,7 +42,7 @@
           type = "app";
           program = lib.getExe (pkgs.writeShellApplication {
             inherit name;
-            runtimeInputs = with pkgs; [ nixos-anywhere ssh-to-age sops pass git openssh jq ];
+            runtimeInputs = with pkgs; [ nixos-anywhere nixos-rebuild ssh-to-age sops pass git openssh jq ];
             text = builtins.readFile ./scripts/${f};
           });
         }) (builtins.readDir ./scripts);

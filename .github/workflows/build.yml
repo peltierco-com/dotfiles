@@ -41,6 +41,6 @@ jobs:
           nix shell --inputs-from . nixpkgs#nix-fast-build nixpkgs#attic-client -c
           nix-fast-build --no-nom --skip-cached
           ${{ github.event_name == 'push' && '--attic-cache fleet' || '' }}
-      # every host built and is cached: hosts' comin picks this commit up
+      # every host built and is cached: nix run .#deploy deploys this commit
       - if: github.event_name == 'push'
         run: git push origin HEAD:refs/heads/deploy

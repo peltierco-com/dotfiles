@@ -29,11 +29,12 @@ in {
       boot.loader.systemd-boot.configurationLimit = 10;
       boot.loader.grub.configurationLimit = 10;   # cloud servers
 
-      # key-only SSH, and users exist only as declared here
+      # key-only SSH, and users exist only as declared here. root takes keys too: deploys log in as root.
       services.openssh = {
         enable = true;
-        settings = { PasswordAuthentication = false; KbdInteractiveAuthentication = false; PermitRootLogin = "no"; };
+        settings = { PasswordAuthentication = false; KbdInteractiveAuthentication = false; PermitRootLogin = "prohibit-password"; };
       };
+      users.users.root.openssh.authorizedKeys.keys = keys;
       users.mutableUsers = false;
       users.users.admin = {   # log in as admin, sudo for root
         isNormalUser = true;
@@ -43,16 +44,6 @@ in {
       security.sudo.wheelNeedsPassword = lib.mkDefault false;   # until admin has a password
 
       zramSwap.enable = true;
-
-      # pull-based deploys: follow the deploy branch, which CI moves only after every host built
-      services.comin = {
-        enable = true;
-        remotes = [{
-          name = "origin";
-          url = "https://github.com/peltierco-com/dotfiles.git";   # public repo: no token
-          branches.main.name = "deploy";
-        }];
-      };
     }
 
     # admin's password, once secrets/common.yaml exists

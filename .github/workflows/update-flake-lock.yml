@@ -1,7 +1,7 @@
 name: update-flake-lock
 on:
   workflow_dispatch:
-  schedule: [{ cron: "0 6 * * 1" }]   # Mondays
+  schedule: [{ cron: "0 12 * * 6" }]   # Saturdays, 12:00 UTC
 permissions: {}   # the App token does the writing
 jobs:
   lock:

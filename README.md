@@ -82,7 +82,7 @@ nix run .#deploy -- boot dell3420        # activate at next reboot
 nix run .#deploy -- test hp800           # activate without a boot entry; a reboot undoes it
 ```
 
-Deploying every host always comes from GitHub, never from your checkout. Each host builds its own system over SSH
+Deploying every host always comes from GitHub, never from your checkout, and asks you to type `yes` first. Each host builds its own system over SSH
 as `root@<name>`, so it copies from the cache instead of from your machine; a commit CI hasn't built still works, it
 just builds on the host. Hosts that are off or unreachable are listed at the end; deploy them later. To roll back,
 `git revert` on main and deploy once CI moves `deploy`, or pick an older boot entry.

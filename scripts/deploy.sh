@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # nix run .#deploy -- [-b <branch>] [switch|boot|test] [name...]
 # With names: deploys this checkout, or <branch> from GitHub with -b.
-# Without names: deploys every host from GitHub's deploy branch (or <branch>), never this checkout.
+# Without names: deploys every host from GitHub's deploy branch (or <branch>), never this checkout,
+# after you type yes.
 # Each host builds its own system, so it pulls from the cache. Reaches hosts as root@<name>.
 repo=https://github.com/peltierco-com/dotfiles.git
 export NIX_SSHOPTS="-o ConnectTimeout=5"   # skip hosts that are off instead of hanging
@@ -23,6 +24,8 @@ fi
 if [ $# -eq 0 ]; then   # every host on that branch
   mapfile -t names < <(nix eval --json "$flake#nixosConfigurations" --apply builtins.attrNames | jq -r '.[]')
   set -- "${names[@]}"
+  read -rp "$action $branch on all ${#names[@]} hosts ($*)? Type yes: " answer
+  if [ "$answer" != yes ]; then echo "Cancelled." >&2; exit 1; fi
 fi
 
 failed=()

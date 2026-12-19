@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# nix run .#deploy -- [-b <branch>] [switch|boot|test] [name...]
+# nix run .#deploy -- [-b <branch>] [switch|boot|test] all|<name>...
 # With names: deploys this checkout, or <branch> from GitHub with -b.
-# Without names: deploys every host from GitHub's deploy branch (or <branch>), never this checkout.
+# With all: deploys every host from GitHub's deploy branch (or <branch>), never this checkout.
 # Each host builds its own system, so it pulls from the cache. Reaches hosts as root@<name>.
 repo=https://github.com/peltierco-com/dotfiles.git
 export NIX_SSHOPTS="-o ConnectTimeout=5"   # skip hosts that are off instead of hanging
@@ -9,7 +9,8 @@ branch=""
 if [ "${1:-}" = -b ]; then branch=${2:?usage: -b <branch>}; shift 2; fi
 action=switch
 case ${1:-} in switch|boot|test) action=$1; shift ;; esac
-if [ $# -eq 0 ]; then branch=${branch:-deploy}; fi
+if [ $# -eq 0 ]; then echo "usage: deploy [-b <branch>] [switch|boot|test] all|<name>..." >&2; exit 1; fi
+if [ "$*" = all ]; then branch=${branch:-deploy}; fi
 
 if [ -n "$branch" ]; then
   rev=$(git ls-remote "$repo" "refs/heads/$branch" | cut -f1)
@@ -20,7 +21,7 @@ else
   flake=.
   if ! git diff --quiet HEAD; then echo "Uncommitted changes: hosts will report a dirty revision." >&2; fi
 fi
-if [ $# -eq 0 ]; then   # every host on that branch
+if [ "$*" = all ]; then   # every host on that branch
   mapfile -t names < <(nix eval --json "$flake#nixosConfigurations" --apply builtins.attrNames | jq -r '.[]')
   set -- "${names[@]}"
 fi

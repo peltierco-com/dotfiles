@@ -14,7 +14,7 @@ hosts/<name>/      default.nix, age.pub, facter.json, secrets.yaml
 keys/              admin.pub, recovery.pub (age public keys)
 scripts/install.sh nix run .#install -- <name> <ip>
 scripts/sops-sync.sh nix run .#sops-sync: regenerate .sops.yaml, re-encrypt
-scripts/deploy.sh  nix run .#deploy -- [-b <branch>] [switch|boot|test] [name...]
+scripts/deploy.sh  nix run .#deploy -- [-b <branch>] [switch|boot|test] all|<name>...
 scripts/status.sh  nix run .#status: which commit each host runs
 .sops.yaml         who can decrypt what (generated; don't edit)
 nas/               Attic compose stack for the NAS, Tailscale policy
@@ -74,15 +74,15 @@ A merged PR is built by CI, pushed to the cache, and only then does the `deploy`
 `deploy` by hand. Then deploy it:
 
 ```sh
-nix run .#deploy                         # every host, from GitHub's deploy branch
-nix run .#deploy -- -b testing           # every host, from another GitHub branch
+nix run .#deploy -- all                  # every host, from GitHub's deploy branch
+nix run .#deploy -- -b testing all       # every host, from another GitHub branch
 nix run .#deploy -- hp800 dell3420       # these hosts, from this checkout
 nix run .#deploy -- -b deploy hp800      # these hosts, from a GitHub branch
 nix run .#deploy -- boot dell3420        # activate at next reboot
 nix run .#deploy -- test hp800           # activate without a boot entry; a reboot undoes it
 ```
 
-Deploying every host always comes from GitHub, never from your checkout, and asks you to type `yes` first. Each host builds its own system over SSH
+Every host needs `all`, so a bare `nix run .#deploy` does nothing, and it always comes from GitHub, never from your checkout. Each host builds its own system over SSH
 as `root@<name>`, so it copies from the cache instead of from your machine; a commit CI hasn't built still works, it
 just builds on the host. Hosts that are off or unreachable are listed at the end; deploy them later. To roll back,
 `git revert` on main and deploy once CI moves `deploy`, or pick an older boot entry.

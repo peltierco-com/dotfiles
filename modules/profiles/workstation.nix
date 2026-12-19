@@ -1,3 +1,4 @@
+# Laptop or desktop with a GUI.
 { lib, ... }: {
   imports = [ ../../disko/luks-ext4.nix ];
   boot.loader.systemd-boot.enable = true;

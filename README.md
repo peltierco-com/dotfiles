@@ -121,14 +121,13 @@ provider's rescue system. Then run `nix run .#install -- <name> <ip>` (see the p
 
 Install the physical servers first, then the cloud servers, then the workstations.
 
-### Admin password (before the first workstation)
+### Admin password
 
-Workstations log in at GDM as admin, which has no password until `secrets/common.yaml` exists. Once it does, every
-host also asks for it on `sudo`.
+admin's password, for GDM and `sudo` on every host, is the hash in `secrets/common.yaml`. To change it:
 
 ```sh
 nix shell nixpkgs#mkpasswd -c mkpasswd -m yescrypt         # prints the hash
-SOPS_AGE_KEY_FILE=admin.txt sops secrets/common.yaml       # add: admin-password: <hash>
+SOPS_AGE_KEY_FILE=admin.txt sops secrets/common.yaml       # admin-password: <hash>
 ```
 
 ### Cloud servers (Hetzner Cloud)

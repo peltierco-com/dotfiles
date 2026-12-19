@@ -11,4 +11,9 @@
     { "action": "accept", "src": ["autogroup:member"], "dst": ["*:*"] },
     { "action": "accept", "src": ["tag:ci", "tag:cloud"], "dst": ["attic:8080"] },
   ],
+  // Tailscale checks these on every policy save and rejects a policy that breaks them.
+  "tests": [
+    { "src": "tag:ci",    "accept": ["192.168.64.50:8080"], "deny": ["192.168.64.50:22", "192.168.64.1:443"] },
+    { "src": "tag:cloud", "accept": ["192.168.64.50:8080"], "deny": ["192.168.64.50:22", "192.168.64.1:443"] },
+  ],
 }

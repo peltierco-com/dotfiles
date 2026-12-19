@@ -5,7 +5,6 @@ in {
   # ZFS needs a unique 8-hex hostId; derive it so no host has to set one
   networking.hostId = builtins.substring 0 8 (builtins.hashString "sha256" config.networking.hostName);
   services.zfs.autoScrub.enable = true;   # monthly integrity check; weekly TRIM is on by default
-  boot.zfs.forceImportRoot = false;      # the 26.11 default; safer for the root pool
 
   disko.devices = {
     disk.boot = {

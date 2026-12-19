@@ -4,8 +4,9 @@
 # Without names: deploys every host from GitHub's deploy branch (or <branch>), never this checkout.
 # Each host builds its own system, so it pulls from the cache. Reaches hosts as root@<name>.
 repo=https://github.com/peltierco-com/dotfiles.git
+export NIX_SSHOPTS="-o ConnectTimeout=5"   # skip hosts that are off instead of hanging
 branch=""
-if [ "${1:-}" = -b ]; then branch=$2; shift 2; fi
+if [ "${1:-}" = -b ]; then branch=${2:?usage: -b <branch>}; shift 2; fi
 action=switch
 case ${1:-} in switch|boot|test) action=$1; shift ;; esac
 if [ $# -eq 0 ]; then branch=${branch:-deploy}; fi

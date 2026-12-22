@@ -1,6 +1,7 @@
 # Laptop or desktop with a GUI.
 { lib, ... }: {
-  imports = [ ../../disko/luks-ext4.nix ];
+  imports = [ ../../disko/zfs.nix ];
+  fleet.disk.encrypt = true;
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
   networking.networkmanager.enable = true;

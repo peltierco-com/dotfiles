@@ -1,4 +1,4 @@
-# Cloud and physical servers: ESP + ZFS pool on the boot disk, inside LUKS when fleet.disk.encrypt is set.
+# Every host: ESP + ZFS pool on the boot disk, inside LUKS when fleet.disk.encrypt is set.
 { config, lib, ... }:
 let
   ds = mountpoint: { type = "zfs_fs"; inherit mountpoint; options.mountpoint = "legacy"; };

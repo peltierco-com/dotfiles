@@ -13,7 +13,6 @@ in {
   # ZFS needs a unique 8-hex hostId; derive it so no host has to set one
   networking.hostId = builtins.substring 0 8 (builtins.hashString "sha256" config.networking.hostName);
   services.zfs.autoScrub.enable = true;   # monthly integrity check; weekly TRIM is on by default
-  fleet.services.zfs-source.enable = lib.mkDefault true;   # replicated to hp800
   # the pool import gives up after about a minute, so start it only once the passphrase is in
   boot.initrd.systemd.services.zfs-import-rpool.after =
     lib.mkIf config.fleet.disk.encrypt [ "systemd-cryptsetup@crypted.service" ];

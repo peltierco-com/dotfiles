@@ -157,6 +157,16 @@ Data in `/var/lib` is not carried over. Rehearse this once on a server before yo
 To remove a host, delete its directory and run `nix run .#sops-sync`. For a cloud server, also remove its node in the
 Tailscale console. If it was compromised, rotate every secret it could read.
 
+## Backups
+
+hp800 pulls hourly ZFS snapshots of `/`, `/var` and `/home` from every other host on `disko/zfs.nix` into its encrypted
+pool `tank`. Each source sets `fleet.services.zfs-source.address` to its fixed IP. `tank` was created by hand and is not
+in disko, so reinstalling hp800 doesn't touch it. After hp800 reboots, unlock it, or pulls fail:
+
+```sh
+pass show fleet/hp800/tank | ssh root@hp800 zfs load-key tank
+```
+
 ## Fleet status
 
 `nix run .#status` shows, for each host, the commit it runs and whether it is `current` with `deploy`, `behind`,

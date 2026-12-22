@@ -9,6 +9,7 @@ in {
     type = lib.types.str;   # no default: a host without one fails to evaluate
     description = "/dev/disk/by-id path of the boot disk";
   };
+  options.fleet.disk.encrypt = lib.mkEnableOption "LUKS on the boot disk, unlocked by passphrase at boot";
 
   config = {
     nix.settings = {

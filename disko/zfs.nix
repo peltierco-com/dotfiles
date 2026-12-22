@@ -1,10 +1,22 @@
-# Cloud servers and physical servers: ESP + ZFS pool on the boot disk.
-{ config, ... }:
-let ds = mountpoint: { type = "zfs_fs"; inherit mountpoint; options.mountpoint = "legacy"; };
+# Cloud and physical servers: ESP + ZFS pool on the boot disk, inside LUKS when fleet.disk.encrypt is set.
+{ config, lib, ... }:
+let
+  ds = mountpoint: { type = "zfs_fs"; inherit mountpoint; options.mountpoint = "legacy"; };
+  pool = { type = "zfs"; pool = "rpool"; };
+  luks = {
+    type = "luks"; name = "crypted";
+    passwordFile = "/tmp/secret.key";   # supplied by nixos-anywhere at install
+    settings.allowDiscards = true;
+    content = pool;
+  };
 in {
   # ZFS needs a unique 8-hex hostId; derive it so no host has to set one
   networking.hostId = builtins.substring 0 8 (builtins.hashString "sha256" config.networking.hostName);
   services.zfs.autoScrub.enable = true;   # monthly integrity check; weekly TRIM is on by default
+  fleet.services.zfs-source.enable = lib.mkDefault true;   # replicated to hp800
+  # the pool import gives up after about a minute, so start it only once the passphrase is in
+  boot.initrd.systemd.services.zfs-import-rpool.after =
+    lib.mkIf config.fleet.disk.encrypt [ "systemd-cryptsetup@crypted.service" ];
 
   disko.devices = {
     disk.boot = {
@@ -19,7 +31,7 @@ in {
             content = { type = "filesystem"; format = "vfat"; mountpoint = "/boot";
                         mountOptions = [ "umask=0077" ]; };
           };
-          pool = { size = "100%"; content = { type = "zfs"; pool = "rpool"; }; };
+          pool = { size = "100%"; content = if config.fleet.disk.encrypt then luks else pool; };
         };
       };
     };

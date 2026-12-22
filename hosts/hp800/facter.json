@@ -382,7 +382,7 @@
         "fpu_exception": false,
         "cpuid_level": 22,
         "write_protect": false,
-        "tlb_size": 12210,
+        "tlb_size": 12561,
         "clflush_size": 64,
         "cache_alignment": 64,
         "address_sizes": {
@@ -393,7 +393,7 @@
     ],
     "disk": [
       {
-        "index": 32,
+        "index": 31,
         "attached_to": 19,
         "class_list": [
           "disk",
@@ -474,7 +474,7 @@
         ]
       },
       {
-        "index": 33,
+        "index": 32,
         "attached_to": 16,
         "class_list": [
           "disk",
@@ -550,7 +550,7 @@
         ]
       },
       {
-        "index": 34,
+        "index": 33,
         "attached_to": 16,
         "class_list": [
           "disk",
@@ -708,7 +708,7 @@
     ],
     "hub": [
       {
-        "index": 37,
+        "index": 36,
         "attached_to": 29,
         "class_list": [
           "usb",
@@ -795,7 +795,7 @@
         "module_alias": "usb:v1D6Bp0002d0703dc09dsc00dp01ic09isc00ip00in00"
       },
       {
-        "index": 39,
+        "index": 38,
         "attached_to": 29,
         "class_list": [
           "usb",
@@ -874,8 +874,8 @@
     ],
     "keyboard": [
       {
-        "index": 38,
-        "attached_to": 37,
+        "index": 37,
+        "attached_to": 36,
         "class_list": [
           "keyboard",
           "usb"
@@ -996,151 +996,10 @@
         ]
       }
     ],
-    "monitor": [
-      {
-        "index": 31,
-        "attached_to": 28,
-        "class_list": [
-          "monitor"
-        ],
-        "base_class": {
-          "hex": "0100",
-          "name": "Monitor",
-          "value": 256
-        },
-        "sub_class": {
-          "hex": "0002",
-          "name": "LCD Monitor",
-          "value": 2
-        },
-        "vendor": {
-          "hex": "1ee4",
-          "value": 7908
-        },
-        "device": {
-          "hex": "0156",
-          "name": "ARZOPA",
-          "value": 342
-        },
-        "serial": "0000000639451",
-        "model": "ARZOPA",
-        "resources": [
-          {
-            "type": "monitor",
-            "width": 1024,
-            "height": 768,
-            "vertical_frequency": 60,
-            "interlaced": false
-          },
-          {
-            "type": "monitor",
-            "width": 1152,
-            "height": 864,
-            "vertical_frequency": 60,
-            "interlaced": false
-          },
-          {
-            "type": "monitor",
-            "width": 1280,
-            "height": 1024,
-            "vertical_frequency": 60,
-            "interlaced": false
-          },
-          {
-            "type": "monitor",
-            "width": 1920,
-            "height": 1080,
-            "vertical_frequency": 60,
-            "interlaced": false
-          },
-          {
-            "type": "monitor",
-            "width": 640,
-            "height": 480,
-            "vertical_frequency": 60,
-            "interlaced": false
-          },
-          {
-            "type": "monitor",
-            "width": 800,
-            "height": 600,
-            "vertical_frequency": 60,
-            "interlaced": false
-          },
-          {
-            "type": "size",
-            "unit": "mm",
-            "value_1": 344,
-            "value_2": 193
-          }
-        ],
-        "detail": {
-          "manufacture_year": 2024,
-          "manufacture_week": 46,
-          "vertical_sync": {
-            "min": 47,
-            "max": 75
-          },
-          "horizontal_sync": {
-            "min": 24,
-            "max": 84
-          },
-          "horizontal_sync_timings": {
-            "disp": 1920,
-            "sync_start": 2008,
-            "sync_end": 2052,
-            "total": 2200
-          },
-          "vertical_sync_timings": {
-            "disp": 1080,
-            "sync_start": 1082,
-            "sync_end": 1087,
-            "total": 1125
-          },
-          "clock": 148500,
-          "width": 1920,
-          "height": 1080,
-          "width_millimetres": 344,
-          "height_millimetres": 193,
-          "horizontal_flag": 43,
-          "vertical_flag": 43,
-          "vendor": "",
-          "name": "ARZOPA"
-        },
-        "driver_info": {
-          "type": "display",
-          "width": 1920,
-          "height": 1080,
-          "vertical_sync": {
-            "min": 47,
-            "max": 75
-          },
-          "horizontal_sync": {
-            "min": 24,
-            "max": 84
-          },
-          "bandwidth": 0,
-          "horizontal_sync_timings": {
-            "disp": 1920,
-            "sync_start": 2008,
-            "sync_end": 2052,
-            "total": 2200
-          },
-          "vertical_sync_timings": {
-            "disp": 1080,
-            "sync_start": 1082,
-            "sync_end": 1087,
-            "total": 1125
-          },
-          "horizontal_flag": 43,
-          "vertical_flag": 43
-        }
-      }
-    ],
     "mouse": [
       {
-        "index": 35,
-        "attached_to": 37,
+        "index": 34,
+        "attached_to": 36,
         "class_list": [
           "mouse",
           "usb"
@@ -1328,7 +1187,7 @@
     ],
     "network_interface": [
       {
-        "index": 40,
+        "index": 39,
         "attached_to": 0,
         "class_list": [
           "network_interface"
@@ -1350,7 +1209,7 @@
         ]
       },
       {
-        "index": 41,
+        "index": 40,
         "attached_to": 27,
         "class_list": [
           "network_interface"
@@ -2042,8 +1901,8 @@
     },
     "usb": [
       {
-        "index": 36,
-        "attached_to": 37,
+        "index": 35,
+        "attached_to": 36,
         "class_list": [
           "usb",
           "unknown"

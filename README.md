@@ -17,7 +17,7 @@ scripts/sops-sync.sh nix run .#sops-sync: regenerate .sops.yaml, re-encrypt
 scripts/deploy.sh  nix run .#deploy -- [-b <branch>] [switch|boot|test] all|<name>...
 scripts/status.sh  nix run .#status: which commit each host runs
 .sops.yaml         who can decrypt what (generated; don't edit)
-nas/               Attic compose stack for the NAS, Tailscale policy
+nas/               for the NAS: Attic compose stack, backup script, Tailscale policy
 .github/           build (every host, then deploy), weekly flake.lock PR, Dependabot
 ```
 
@@ -152,10 +152,45 @@ You type it at each boot. A replacement reuses the stored one.
 
 Same name, new machine or disk: boot it as for a new host and run `nix run .#install -- <name> <ip>`. The script
 restores the host's SSH key from pass, so its secrets decrypt with no re-encryption. Commit the new `facter.json`.
-Data in `/var/lib` is not carried over. Rehearse this once on a server before you depend on it.
+Data is not carried over; restore it from [Backups](#backups). Rehearse this once on a server before you depend on it.
 
 To remove a host, delete its directory and run `nix run .#sops-sync`. For a cloud server, also remove its node in the
 Tailscale console. If it was compromised, rotate every secret it could read.
+
+## Backups
+
+Every host snapshots `/`, `/var` and `/home` hourly. At 15 past, Unraid pulls the new snapshots over SSH into
+`tank/fleet/<host>` and keeps 48 hourly, 30 daily and 12 monthly. It reads the host list from `hosts/` on GitHub's
+main branch and must be able to resolve each name (cloud servers: through Tailscale's DNS). It sends an alert at
+9 AM if a host's newest backup is over 3 days old. Don't cover `tank/fleet` with a ZFS Director policy.
+
+One-time setup, in the Unraid terminal (needs the Sanoid and User Scripts plugins):
+
+```sh
+zfs create -o mountpoint=/fleet -o canmount=off -o readonly=on -o exec=off -o setuid=off tank/fleet
+mkdir -p -m 700 /mnt/tank/appdata/fleet-backup && cd /mnt/tank/appdata/fleet-backup
+ssh-keygen -t ed25519 -N "" -C fleet-backup@unraid -f key
+cat key.pub   # goes in nas/backup/key.pub; deploy every host after changing it
+```
+
+Then copy the files over with `scp nas/backup/{pull.sh,sanoid.conf} root@unraid:/mnt/tank/appdata/fleet-backup/`,
+run `bash /mnt/tank/appdata/fleet-backup/pull.sh` once by hand, and add that line to User Scripts with the custom
+schedule `15 * * * *`.
+
+To restore a few files, download them from a snapshot in ZFS Director, or copy them from
+`/fleet/<host>/home/.zfs/snapshot/` on Unraid. To restore a whole host, reinstall it as above, then:
+
+```sh
+host=dell3420
+for d in home var; do
+  snap=$(ssh root@unraid "zfs list -H -d 1 -t snapshot -o name -s creation tank/fleet/$host/$d | tail -1")
+  ssh root@unraid zfs send -L -c "$snap" | ssh root@$host zfs receive -u -o mountpoint=legacy rpool/$d-new
+done
+ssh root@$host 'for d in home var; do zfs rename rpool/$d rpool/$d-old && zfs rename rpool/$d-new rpool/$d; done; reboot'
+ssh root@unraid zfs rename tank/fleet/$host/root tank/fleet/$host/root-old   # the new / starts a fresh backup
+```
+
+Once the host checks out, destroy `rpool/home-old` and `rpool/var-old` on it.
 
 ## Fleet status
 

@@ -15,4 +15,3 @@ for d in hosts/*/; do
   esac
   printf '%-12s %-8s %s\n' "$name" "${rev:0:8}" "$state"
 done
-ssh root@hp800 sanoid --monitor-snapshots || true   # late snapshots; normal after a workstation has been off

@@ -6,7 +6,7 @@ NixOS fleet: one flake declares every host. See the fleet plan for the full desi
 flake.nix          hosts are discovered from hosts/<name>/
 admin-keys.nix     SSH keys for admin and root on every host
 installer.nix      nix build .#installer -> ISO for physical machines
-disko/             zfs.nix (cloud, servers), luks-ext4.nix (workstations)
+disko/             zfs.nix (every host; LUKS on workstations)
 modules/common.nix level 1: every host
 modules/profiles/  level 2: cloud, server, workstation (one per host)
 modules/services/  level 3: fleet.services.<name>.enable

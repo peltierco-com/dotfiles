@@ -22,7 +22,7 @@ while read -r name; do
     "syncoid@$name:rpool" "$dst" </dev/null
   for d in root var home; do
     last=$(zfs list -Hp -d 1 -t snapshot -o creation -s creation "$dst/$d" 2>/dev/null | tail -1)
-    (( $(date +%s) - ${last:-0} < 3 * 86400 )) || stale+=" $name/$d"
+    (( $(date +%s) - ${last:-0} < 7 * 86400 )) || stale+=" $name/$d"
   done
 done < hosts
 
@@ -31,5 +31,5 @@ sanoid --configdir="$PWD" --prune-snapshots
 
 # one alert a day, at 9 AM
 if [ -n "$stale" ] && [ "$(date +%H)" = 09 ]; then
-  /usr/local/emhttp/webGui/scripts/notify -i warning -e "Fleet backup" -s "Backups are over 3 days old" -d "Check:$stale"
+  /usr/local/emhttp/webGui/scripts/notify -i warning -e "Fleet backup" -s "Backups are over 7 days old" -d "Check:$stale"
 fi

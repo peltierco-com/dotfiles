@@ -162,7 +162,7 @@ Tailscale console. If it was compromised, rotate every secret it could read.
 Every host snapshots `/`, `/var` and `/home` hourly. At 15 past, Unraid pulls the new snapshots over SSH into
 `tank/fleet/<host>` and keeps 48 hourly, 30 daily and 12 monthly. It reads the host list from `hosts/` on GitHub's
 main branch and must be able to resolve each name (cloud servers: through Tailscale's DNS). It sends an alert at
-9 AM if a host's newest backup is over 3 days old. Don't cover `tank/fleet` with a ZFS Director policy.
+9 AM if a host's newest backup is over 7 days old. Don't cover `tank/fleet` with a ZFS Director policy.
 
 One-time setup, in the Unraid terminal (needs the Sanoid and User Scripts plugins):
 

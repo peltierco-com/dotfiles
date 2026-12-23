@@ -12,6 +12,8 @@ rule() {   # rule <path regex> <age.pub files>
   for f in hosts/*/age.pub; do rule "${f%age.pub}secrets\\.yaml\$" "$f"; done
   mapfile -t cloud < <(grep -l profiles/cloud.nix hosts/*/default.nix | sed 's|default.nix$|age.pub|')
   rule 'secrets/cloud\.yaml$' "${cloud[@]}"
+  mapfile -t workstations < <(grep -l profiles/workstation.nix hosts/*/default.nix | sed 's|default.nix$|age.pub|')
+  rule 'secrets/wifi\.env$' "${workstations[@]}"
   rule 'secrets/common\.yaml$' hosts/*/age.pub
 } > .sops.yaml
-for f in secrets/*.yaml hosts/*/secrets.yaml; do sops updatekeys -y "$f"; done
+for f in secrets/* hosts/*/secrets.yaml; do sops updatekeys -y "$f"; done

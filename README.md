@@ -148,6 +148,20 @@ enable Rescue (linux64) and reboot, then use `profiles/cloud.nix` and the disk f
 The install script asks for the disk passphrase, stores it in pass as `fleet/<name>/luks` and passes it to disko.
 You type it at each boot. A replacement reuses the stored one.
 
+Every workstation joins the WPA2 networks in `secrets/wifi.env`. SSIDs and passwords are encrypted; the names aren't.
+To change them, edit the file, commit and deploy:
+
+```sh
+SOPS_AGE_KEY_FILE=admin.txt sops secrets/wifi.env
+```
+
+Each network is two lines, with any name made of letters, digits and `_`:
+
+```sh
+home_ssid='My Network'
+home_psk='the password'
+```
+
 ## Replacing a host
 
 Same name, new machine or disk: boot it as for a new host and run `nix run .#install -- <name> <ip>`. The script

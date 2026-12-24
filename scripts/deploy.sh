@@ -22,7 +22,10 @@ else
   if ! git diff --quiet HEAD; then echo "Uncommitted changes: hosts will report a dirty revision." >&2; fi
 fi
 if [ "$*" = all ]; then   # every host on that branch
-  mapfile -t names < <(nix eval --json "$flake#nixosConfigurations" --apply builtins.attrNames | jq -r '.[]')
+  if ! hosts=$(nix eval --json "$flake#nixosConfigurations" --apply builtins.attrNames | jq -r '.[]') || [ -z "$hosts" ]; then
+    echo "Could not list the hosts in $flake; nothing deployed." >&2; exit 1
+  fi
+  mapfile -t names <<< "$hosts"
   set -- "${names[@]}"
 fi
 

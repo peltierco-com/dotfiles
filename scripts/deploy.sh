@@ -20,7 +20,7 @@ if [ -n "$branch" ]; then
   if [ "$branch" = deploy ]; then   # only a warning: main may have a commit that fails to build
     main=$(git ls-remote "$repo" refs/heads/main | cut -f1) || main=$rev
     if [ "$main" != "$rev" ]; then
-      echo "Warning: main is at ${main:0:8}, which isn't on deploy yet. CI may still be building it, or it failed." >&2
+      echo "Warning: main is at ${main:0:8}, which isn't on deploy yet. Run nix run .#build on main to move it." >&2
     fi
   fi
 else

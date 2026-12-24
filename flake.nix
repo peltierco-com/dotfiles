@@ -31,7 +31,7 @@
       names = builtins.attrNames (builtins.readDir ./hosts);
     in {
       nixosConfigurations = lib.genAttrs names host;
-      # what CI builds: every host's system closure
+      # what nix run .#build builds: every host's system closure
       checks.x86_64-linux = lib.mapAttrs (_: c: c.config.system.build.toplevel) self.nixosConfigurations;
       # nix build .#installer -> ISO for physical machines, with your SSH key
       packages.x86_64-linux.installer =
@@ -42,7 +42,7 @@
           type = "app";
           program = lib.getExe (pkgs.writeShellApplication {
             inherit name;
-            runtimeInputs = with pkgs; [ nixos-anywhere nixos-rebuild ssh-to-age sops bitwarden-cli git openssh jq ];
+            runtimeInputs = with pkgs; [ nixos-anywhere nixos-rebuild ssh-to-age sops bitwarden-cli git openssh jq attic-client ];
             text = builtins.readFile ./scripts/${f};
           });
         }) (builtins.readDir ./scripts);

@@ -88,15 +88,18 @@ One-time setup:
 
 1. A host installed before this change still runs comin and refuses root. Once this is on main and built, switch it
    once from the host: `ssh <name> sudo nixos-rebuild switch --flake github:peltierco-com/fleet/deploy#<name>`.
-2. Create a private GitHub App under your account, no webhook, with read and write access to Contents and Pull
-   requests only. Install it on `fleet` only. Save its Client ID as the Actions variable `APP_CLIENT_ID`
-   and a private key as the Actions secret `APP_PRIVATE_KEY`. The weekly flake.lock PR uses it, because a PR
-   opened with the default token wouldn't run CI. CI also uses it to push `deploy`.
+2. Create two private GitHub Apps under your account, no webhook, installed on `fleet` only. Save each one's Client ID
+   as an Actions variable and a private key as an Actions secret:
+   - The fleet App pushes `deploy`: read and write access to Contents only, saved as `APP_CLIENT_ID` and
+     `APP_PRIVATE_KEY`.
+   - The lock App opens the weekly flake.lock PR, because a PR opened with the default token wouldn't run CI: read and
+     write access to Contents and Pull requests only, saved as `LOCK_APP_CLIENT_ID` and `LOCK_APP_PRIVATE_KEY`. It runs
+     next to third-party actions, so never let it bypass the `deploy` rule.
 3. Add `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET` to the repo's Dependabot secrets too, since Dependabot PRs
    can't read Actions secrets.
 4. Branch rules (Settings, Rules): `main` requires a PR and the `build` check, and blocks force pushes and
-   deletion. `deploy` blocks force pushes, deletion and all updates, with the App as its only bypass; CI
-   pushes `deploy` with the App's token.
+   deletion. `deploy` blocks force pushes, deletion and all updates, with the fleet App as its only bypass;
+   CI pushes `deploy` with that App's token.
 
 ## Adding a host
 

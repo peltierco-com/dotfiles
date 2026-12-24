@@ -165,7 +165,21 @@ Same name, new machine or disk: boot it as for a new host and run `nix run .#ins
 restores the host's SSH key from Bitwarden, so its secrets decrypt with no re-encryption. Commit the new `facter.json`.
 Data is not carried over; restore it from [Backups](#backups). Rehearse this once on a server before you depend on it.
 
+If you restore `/home` and `/var` from the backups, follow the steps there and skip this one. If you start empty, the
+new pool shares no snapshots with the old backups, so set those aside on Unraid or the host's backups fail. Destroy the
+renamed dataset once you no longer need it:
+
+```sh
+zfs rename tank/fleet/<name> tank/fleet-<name>-old
+```
+
 To give a host a new identity instead, first delete its `age.pub` and its `fleet/<name>/ssh_host_key` item in Bitwarden.
+Its SSH host key then changes, so afterwards clear the old one on every machine that connects to it, and on Unraid:
+
+```sh
+ssh-keygen -R <name>; ssh-keygen -R <ip>
+ssh-keygen -R <name> -f /mnt/tank/appdata/fleet-backup/known_hosts   # on Unraid
+```
 
 To remove a host, delete its directory and run `nix run .#sops-sync`. For a cloud server, also remove its node in the
 Tailscale console. If it was compromised, rotate every secret it could read.

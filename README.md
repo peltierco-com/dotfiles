@@ -27,11 +27,11 @@ nas/               for the NAS: Attic compose stack, backup script, Tailscale po
 1. Put your SSH public key in `admin-keys.nix`.
 2. Create the admin and recovery age keys, and put their public keys in `keys/admin.pub` and `keys/recovery.pub`:
    ```sh
-   nix shell nixpkgs#age -c age-keygen -o admin.txt      # save in Bitwarden, see step 3
-   nix shell nixpkgs#age -c age-keygen -o recovery.txt   # keep offline, e.g. on paper
+   nix shell nixpkgs#age -c age-keygen -o ~/admin.txt      # save in Bitwarden, see step 3
+   nix shell nixpkgs#age -c age-keygen -o ~/recovery.txt   # keep offline, e.g. on paper
    ```
    Then delete the local files and run `nix run .#sops-sync`. To edit secrets, point sops at the admin key with `SOPS_AGE_KEY_FILE`.
-3. Save the contents of `admin.txt` in Bitwarden as a secure note named `sops-age-admin`, before deleting the file, and
+3. Save the contents of `~/admin.txt` in Bitwarden as a secure note named `sops-age-admin`, before deleting the file, and
    log in the CLI once with `nix run nixpkgs#bitwarden-cli -- login`. The install script asks for your master password,
    reads that note, and keeps host SSH keys and LUKS passphrases in Bitwarden too.
 4. `nix flake lock` and commit `flake.lock`.
@@ -132,7 +132,7 @@ admin's password, for GDM and `sudo` on every host, is the hash in `secrets/comm
 
 ```sh
 nix shell nixpkgs#mkpasswd -c mkpasswd -m yescrypt         # prints the hash
-SOPS_AGE_KEY_FILE=admin.txt sops secrets/common.yaml       # admin-password: <hash>
+SOPS_AGE_KEY_FILE=~/admin.txt sops secrets/common.yaml       # admin-password: <hash>
 ```
 
 ### Cloud servers (Hetzner Cloud)
@@ -141,7 +141,7 @@ Once, before the first one:
 
 1. Tailscale admin console, Trust credentials: an OAuth client with scope Auth Keys (write) and tag `tag:cloud`.
    Make sure your access policy has the `tag:cloud` lines from `nas/tailscale-policy.hujson`.
-2. Store its secret: `SOPS_AGE_KEY_FILE=admin.txt sops secrets/cloud.yaml`, with `tailscale-oauth: tskey-client-...`.
+2. Store its secret: `SOPS_AGE_KEY_FILE=~/admin.txt sops secrets/cloud.yaml`, with `tailscale-oauth: tskey-client-...`.
    Commit it; the install script adds each cloud host as a recipient.
 
 Per server: create an x86 VM (only x86_64 is built), Debian image, with your SSH key. In the console,
@@ -157,7 +157,7 @@ Every workstation joins the WPA2 networks in `secrets/wifi.env`. SSIDs and passw
 To change them, edit the file, commit and deploy:
 
 ```sh
-SOPS_AGE_KEY_FILE=admin.txt sops secrets/wifi.env
+SOPS_AGE_KEY_FILE=~/admin.txt sops secrets/wifi.env
 ```
 
 Each network is two lines, with any name made of letters, digits and `_`:
@@ -189,7 +189,7 @@ ssh-keygen -R <name>; ssh-keygen -R <ip>
 ssh-keygen -R <name> -f /mnt/tank/appdata/fleet-backup/known_hosts   # on Unraid
 ```
 
-To remove a host, delete its directory and run `SOPS_AGE_KEY_FILE=admin.txt nix run .#sops-sync`. This also gives each
+To remove a host, delete its directory and run `SOPS_AGE_KEY_FILE=~/admin.txt nix run .#sops-sync`. This also gives each
 file the host could read a new data key, so it can't decrypt later versions. It can still decrypt the old ones in git
 history: if it was compromised, change every secret it could read. For a cloud server, also remove its node in the
 Tailscale console.
@@ -201,8 +201,8 @@ SSH host key, which decrypts the host's secrets and is already in Bitwarden. Kee
 
 At 15 past, Unraid pulls the new snapshots over SSH into `tank/fleet/<host>` and keeps 48 hourly, 30 daily and 12
 monthly. It reads the host list from `hosts/` on GitHub's main branch and must be able to resolve each name (cloud
-servers: through Tailscale's DNS). It sends an alert at 9 AM if a host's newest backup is over 7 days old. Don't cover
-`tank/fleet` with a ZFS Director policy.
+servers: through Tailscale's DNS). It sends one alert a day, after 9 AM, if a host's newest backup is over 7 days
+old. Don't cover `tank/fleet` with a ZFS Director policy.
 
 One-time setup, in the Unraid terminal (needs the Sanoid and User Scripts plugins):
 
@@ -234,7 +234,8 @@ Once the host checks out, destroy `rpool/home-old` and `rpool/var-old` on it.
 ## Fleet status
 
 `nix run .#status` shows, for each host, the commit it runs and whether it is `current` with `deploy`, `behind`,
-or `dirty` (deployed from a checkout with uncommitted changes; the commit shown is the one those changes sit on).
+`not on deploy` (a commit from another branch, or newer than `deploy`) or `dirty` (deployed from
+a checkout with uncommitted changes; the commit shown is the one those changes sit on).
 
 To check that a host pulls from the cache, merge any change to it, run `nix run .#build` on main, then deploy it: the
 output should show paths copied from `http://192.168.64.50:8080/fleet`, not built.

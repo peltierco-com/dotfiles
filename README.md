@@ -15,7 +15,7 @@ archive/           retired hosts, not built; to bring one back, move its directo
 keys/              admin.pub, recovery.pub (age public keys)
 scripts/install.sh nix run .#install -- <name> <ip>
 scripts/sops-sync.sh nix run .#sops-sync: regenerate .sops.yaml, re-encrypt
-scripts/build.sh   nix run .#build: build every host, push to the cache, move deploy
+scripts/build.sh   nix run .#build [-- --login]: build every host, push to the cache, move deploy
 scripts/deploy.sh  nix run .#deploy -- [-b <branch>] [switch|boot|test] all|<name>...
 scripts/status.sh  nix run .#status: which commit each host runs
 .sops.yaml         who can decrypt what (generated; don't edit)
@@ -59,10 +59,11 @@ nas/               for the NAS: Attic compose stack, backup script, Tailscale po
    attic cache info fleet                 # prints the public key
    ```
 5. Put the public key in `modules/common.nix`.
-6. On the machine you build from, log in with the build token (this replaces the admin login from step 4):
-   ```sh
-   nix shell nixpkgs#attic-client -c attic login --set-default fleet http://192.168.64.50:8080 <build token>
-   ```
+6. Save the build token in Bitwarden as a secure note named `attic-build-token`. On the machine you build from, run
+   `nix run .#build -- --login`: it logs in to the cache with that token, replacing the admin login from step 4 if you
+   used the same machine. Attic saves the login in `~/.config/attic/config.toml`, so later builds don't ask.
+
+When the token expires, mint a new one (step 3), update the note and run `nix run .#build -- --login` again.
 
 `nix run .#build` now pushes every host to the cache.
 

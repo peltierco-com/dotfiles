@@ -2,6 +2,7 @@
 # nix run .#sops-sync
 # Regenerate .sops.yaml from keys/*.pub and hosts/*/age.pub, then re-encrypt every secrets file.
 # updatekeys keeps a file's data key, which a removed host may still have, so removing one also rotates that key.
+set -euo pipefail   # install.sh runs this with plain bash and must stop if a file fails
 shopt -s nullglob
 admins=(keys/*.pub)   # admin and recovery age keys
 rule() {   # rule <path regex> <age.pub files>

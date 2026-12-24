@@ -18,6 +18,7 @@ in {
       trusted-public-keys = [ "fleet:BnC8LNRmbUBT9GaRa5MUx3EBaHXZqJu6CT8BQl7oV6k=" ];
       connect-timeout = 5;   # off the LAN, fall through quickly
       fallback = true;       # build locally rather than fail
+      always-allow-substitutes = true;   # take even tiny NixOS files from the cache
       experimental-features = [ "nix-command" "flakes" ];
     };
 

@@ -191,10 +191,13 @@ Tailscale console.
 
 ## Backups
 
-Every host snapshots `/`, `/var` and `/home` hourly. At 15 past, Unraid pulls the new snapshots over SSH into
-`tank/fleet/<host>` and keeps 48 hourly, 30 daily and 12 monthly. It reads the host list from `hosts/` on GitHub's
-main branch and must be able to resolve each name (cloud servers: through Tailscale's DNS). It sends an alert at
-9 AM if a host's newest backup is over 7 days old. Don't cover `tank/fleet` with a ZFS Director policy.
+Every host snapshots `/var` and `/home` hourly. `/` is not backed up: it is rebuilt from this repo, and it holds the
+SSH host key, which decrypts the host's secrets and is already in Bitwarden. Keep nothing there by hand.
+
+At 15 past, Unraid pulls the new snapshots over SSH into `tank/fleet/<host>` and keeps 48 hourly, 30 daily and 12
+monthly. It reads the host list from `hosts/` on GitHub's main branch and must be able to resolve each name (cloud
+servers: through Tailscale's DNS). It sends an alert at 9 AM if a host's newest backup is over 7 days old. Don't cover
+`tank/fleet` with a ZFS Director policy.
 
 One-time setup, in the Unraid terminal (needs the Sanoid and User Scripts plugins):
 
@@ -219,7 +222,6 @@ for d in home var; do
   ssh root@unraid zfs send -L -c "$snap" | ssh root@$host zfs receive -u -o mountpoint=legacy rpool/$d-new
 done
 ssh root@$host 'for d in home var; do zfs rename rpool/$d rpool/$d-old && zfs rename rpool/$d-new rpool/$d; done; reboot'
-ssh root@unraid zfs rename tank/fleet/$host/root tank/fleet/$host/root-old   # the new / starts a fresh backup
 ```
 
 Once the host checks out, destroy `rpool/home-old` and `rpool/var-old` on it.

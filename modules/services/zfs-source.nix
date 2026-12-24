@@ -1,8 +1,9 @@
-# Snapshot /, /var and /home hourly, and let Unraid pull them. On for every host (disko/zfs.nix).
+# Snapshot /var and /home hourly, and let Unraid pull them. On for every host (disko/zfs.nix).
+# Not /: it is rebuilt from this repo, and holds the SSH host key that decrypts the host's secrets.
 { config, lib, ... }:
 let
   cfg = config.fleet.services.zfs-source;
-  datasets = [ "rpool/root" "rpool/var" "rpool/home" ];
+  datasets = [ "rpool/var" "rpool/home" ];
 in {
   options.fleet.services.zfs-source.enable = lib.mkEnableOption "ZFS snapshots, pulled by Unraid";
 
@@ -24,7 +25,10 @@ in {
       wantedBy = [ "multi-user.target" ];
       after = [ "zfs.target" ];
       serviceConfig = { Type = "oneshot"; RemainAfterExit = true; };
-      script = lib.concatMapStrings (d: "${config.boot.zfs.package}/bin/zfs allow -u syncoid send,hold ${d}\n") datasets;
+      script = lib.concatMapStrings (d: "${config.boot.zfs.package}/bin/zfs allow -u syncoid send,hold ${d}\n") datasets + ''
+        # / used to be backed up, and ZFS keeps permissions until they are revoked
+        ${config.boot.zfs.package}/bin/zfs unallow -u syncoid rpool/root
+      '';
     };
   };
 }

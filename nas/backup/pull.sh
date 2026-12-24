@@ -14,13 +14,13 @@ while read -r name; do
   dst=tank/fleet/$name
   zfs list "$dst" >/dev/null 2>&1 || zfs create -o canmount=off "$dst"
   # a host that is off just fails here; the age check below decides when that matters
-  syncoid --recursive --skip-parent '--exclude-datasets=^rpool/(nix|reserved)$' \
+  syncoid --recursive --skip-parent '--exclude-datasets=^rpool/(root|nix|reserved)$' \
     --no-sync-snap --no-rollback --no-privilege-elevation --compress=none --sendoptions="L c" \
     --sshkey="$PWD/key" --sshoption=UserKnownHostsFile="$PWD/known_hosts" \
     --sshoption=StrictHostKeyChecking=accept-new --sshoption=BatchMode=yes \
     --sshoption=ConnectTimeout=10 --sshoption=ServerAliveInterval=15 \
     "syncoid@$name:rpool" "$dst" </dev/null
-  for d in root var home; do
+  for d in var home; do
     last=$(zfs list -Hp -d 1 -t snapshot -o creation -s creation "$dst/$d" 2>/dev/null | tail -1)
     (( $(date +%s) - ${last:-0} < 7 * 86400 )) || stale+=" $name/$d"
   done

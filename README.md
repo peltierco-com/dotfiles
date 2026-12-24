@@ -15,11 +15,11 @@ archive/           retired hosts, not built; to bring one back, move its directo
 keys/              admin.pub, recovery.pub (age public keys)
 scripts/install.sh nix run .#install -- <name> <ip>
 scripts/sops-sync.sh nix run .#sops-sync: regenerate .sops.yaml, re-encrypt
+scripts/build.sh   nix run .#build: build every host, push to the cache, move deploy
 scripts/deploy.sh  nix run .#deploy -- [-b <branch>] [switch|boot|test] all|<name>...
 scripts/status.sh  nix run .#status: which commit each host runs
 .sops.yaml         who can decrypt what (generated; don't edit)
 nas/               for the NAS: Attic compose stack, backup script, Tailscale policy
-.github/           build (every host, then deploy), Dependabot
 ```
 
 ## One-time setup
@@ -39,9 +39,7 @@ nas/               for the NAS: Attic compose stack, backup script, Tailscale po
 
 ## Binary cache (Attic on the NAS)
 
-1. Tailscale admin console:
-   - Access controls: merge in `nas/tailscale-policy.hujson` (`attic` is `ATTIC_IP`).
-   - Trust credentials: an OAuth client for CI (scope Auth Keys, write, tag `tag:ci`).
+1. Tailscale admin console, Access controls: merge in `nas/tailscale-policy.hujson` (`attic` is `ATTIC_IP`).
 2. On the NAS, copy `nas/attic/` to `/mnt/user/appdata/attic` (on the SSD cache pool), copy
    `.env.example` to `.env` and fill it in, then start the stack with Compose Manager.
    The subnet router must advertise the macvlan subnet.
@@ -50,7 +48,7 @@ nas/               for the NAS: Attic compose stack, backup script, Tailscale po
    atticadm() { docker compose exec attic atticadm -f /data/server.toml "$@"; }
    atticadm make-token --sub admin --validity '1 year' --pull '*' --push '*' \
      --create-cache '*' --configure-cache '*' --configure-cache-retention '*' --destroy-cache '*' --delete '*'
-   atticadm make-token --sub ci --validity '1 year' --pull fleet --push fleet   # renew before it expires
+   atticadm make-token --sub build --validity '1 year' --pull fleet --push fleet   # renew before it expires
    ```
 4. Create the cache from any LAN machine:
    ```sh
@@ -60,18 +58,31 @@ nas/               for the NAS: Attic compose stack, backup script, Tailscale po
    attic cache configure fleet --public   # pull without a token; LAN and tailnet only
    attic cache info fleet                 # prints the public key
    ```
-5. Put the public key in `modules/common.nix`. In the repo's Actions settings, add secrets
-   `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`, `ATTIC_TOKEN` (the ci token) and the variable
-   `ATTIC_PUBLIC_KEY`.
+5. Put the public key in `modules/common.nix`.
+6. On the machine you build from, log in with the build token (this replaces the admin login from step 4):
+   ```sh
+   nix shell nixpkgs#attic-client -c attic login --set-default fleet http://192.168.64.50:8080 <build token>
+   ```
 
-Builds on main now push every host to the cache.
+`nix run .#build` now pushes every host to the cache.
+
+## Builds
+
+Nothing builds on GitHub. `nix run .#build` builds every host from your checkout, uncommitted changes included, and
+pushes the results to the cache. Run it on a branch to test it before you merge. New files must be `git add`ed first,
+since flakes only see tracked files.
+
+Run it again on main after merging: when the checkout is exactly GitHub's main, it also moves the `deploy` branch there.
+It needs the LAN or tailnet, and an x86_64 Linux machine.
 
 ## Deploys
 
-A merged PR is built by CI, pushed to the cache, and only then does the `deploy` branch move. Never push to
-`deploy` by hand. Then deploy it:
+The `deploy` branch marks the last commit on main that built and is in the cache. Only `nix run .#build` should move
+it; never push to it by hand. After merging a PR:
 
 ```sh
+git switch main && git pull
+nix run .#build                          # builds, caches, moves deploy
 nix run .#deploy -- all                  # every host, from GitHub's deploy branch
 nix run .#deploy -- -b testing all       # every host, from another GitHub branch
 nix run .#deploy -- hp800 dell3420       # these hosts, from this checkout
@@ -80,27 +91,19 @@ nix run .#deploy -- boot dell3420        # activate at next reboot
 nix run .#deploy -- test hp800           # activate without a boot entry; a reboot undoes it
 ```
 
-If main has a commit that CI hasn't moved `deploy` to yet, the script warns you and deploys the older one.
+If main has a commit that `deploy` hasn't moved to yet, the script warns you and deploys the older one.
 
 To deploy every host you must say `all`, so a bare `nix run .#deploy` does nothing. `all` always comes from GitHub,
 never from your checkout. Each host builds its own system over SSH as `root@<name>`, so it copies from the cache
-instead of from your machine; a commit CI hasn't built still works, it just builds on the host. Hosts that are off or
-unreachable are listed at the end; deploy them later. To roll back, `git revert` on main and deploy once CI moves
-`deploy`, or pick an older boot entry.
+instead of from your machine; a commit you haven't built still works, it just builds on the host. Hosts that are off or
+unreachable are listed at the end; deploy them later. To roll back, `git revert` on main, build and deploy,
+or pick an older boot entry.
 
-To update nixpkgs and the other inputs, run `nix flake update`, commit `flake.lock` and open a PR. Once CI passes, merge
-and deploy as above. Nothing does this on a schedule.
+To update nixpkgs and the other inputs, run `nix flake update`, commit `flake.lock`, run `nix run .#build` and
+open a PR. If it built, merge and deploy as above. Nothing does this on a schedule.
 
-One-time setup:
-
-1. Create a private GitHub App (the fleet App) under your account, no webhook, installed on `fleet` only, with read and
-   write access to Contents only. It pushes `deploy`. Save its Client ID as the Actions variable `APP_CLIENT_ID` and a
-   private key as the Actions secret `APP_PRIVATE_KEY`.
-2. Add `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET` to the repo's Dependabot secrets too, since Dependabot PRs
-   can't read Actions secrets.
-3. Branch rules (Settings, Rules): `main` requires a PR and the `build` check, and blocks force pushes and
-   deletion. `deploy` blocks force pushes, deletion and all updates, with the fleet App as its only bypass;
-   CI pushes `deploy` with that App's token.
+One-time setup, branch rules (Settings, Rules): `main` requires a PR, and blocks force pushes and deletion. `deploy`
+blocks force pushes and deletion, but allows updates, so `nix run .#build` can push it.
 
 ## Adding a host
 
@@ -140,7 +143,7 @@ Once, before the first one:
 2. Store its secret: `SOPS_AGE_KEY_FILE=admin.txt sops secrets/cloud.yaml`, with `tailscale-oauth: tskey-client-...`.
    Commit it; the install script adds each cloud host as a recipient.
 
-Per server: create an x86 VM (CI only builds x86_64), Debian image, with your SSH key. In the console,
+Per server: create an x86 VM (only x86_64 is built), Debian image, with your SSH key. In the console,
 enable Rescue (linux64) and reboot, then use `profiles/cloud.nix` and the disk from
 `ssh root@<ip> ls -l /dev/disk/by-id/` (`scsi-0QEMU_QEMU_HARDDISK_...`), and install as above.
 
@@ -232,5 +235,5 @@ Once the host checks out, destroy `rpool/home-old` and `rpool/var-old` on it.
 `nix run .#status` shows, for each host, the commit it runs and whether it is `current` with `deploy`, `behind`,
 or `dirty` (deployed from a checkout with uncommitted changes; the commit shown is the one those changes sit on).
 
-To check that a host pulls from the cache, merge any change to it, wait for CI, then deploy it: the output should
-show paths copied from `http://192.168.64.50:8080/fleet`, not built.
+To check that a host pulls from the cache, merge any change to it, run `nix run .#build` on main, then deploy it: the
+output should show paths copied from `http://192.168.64.50:8080/fleet`, not built.

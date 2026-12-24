@@ -29,7 +29,9 @@ done < hosts
 cp /etc/sanoid/sanoid.defaults.conf .   # sanoid wants it next to our config
 sanoid --configdir="$PWD" --prune-snapshots
 
-# one alert a day, at 9 AM
-if [ -n "$stale" ] && [ "$(date +%H)" = 09 ]; then
-  /usr/local/emhttp/webGui/scripts/notify -i warning -e "Fleet backup" -s "Backups are over 7 days old" -d "Check:$stale"
+# one alert a day, from the first run that ends after 9 AM
+today=$(date +%F)
+if [ -n "$stale" ] && [ "$(date +%H)" -ge 9 ] && [ "$(cat alerted 2>/dev/null)" != "$today" ]; then
+  /usr/local/emhttp/webGui/scripts/notify -i warning -e "Fleet backup" -s "Backups are over 7 days old" -d "Check:$stale" &&
+    echo "$today" > alerted
 fi

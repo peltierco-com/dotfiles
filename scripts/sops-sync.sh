@@ -4,6 +4,7 @@
 # updatekeys keeps a file's data key, which a removed host may still have, so removing one also rotates that key.
 set -euo pipefail   # install.sh runs this with plain bash and must stop if a file fails
 shopt -s nullglob
+top=$(git rev-parse --show-toplevel); cd "$top"   # paths below are relative to the repo
 admins=(keys/*.pub)   # admin and recovery age keys
 rule() {   # rule <path regex> <age.pub files>
   printf "  - path_regex: '%s'\n    age: '%s'\n" "$1" "$(cat /dev/null "${admins[@]}" "${@:2}" | paste -sd,)"

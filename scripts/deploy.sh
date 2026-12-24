@@ -10,6 +10,12 @@ if [ "${1:-}" = -b ]; then branch=${2:?usage: -b <branch>}; shift 2; fi
 action=switch
 case ${1:-} in switch|boot|test) action=$1; shift ;; esac
 if [ $# -eq 0 ]; then echo "usage: deploy [-b <branch>] [switch|boot|test] all|<name>..." >&2; exit 1; fi
+for arg in "$@"; do   # a misplaced option must not deploy the hosts before it
+  case $arg in
+    switch|boot|test|-*) echo "$arg must come before the host names." >&2; exit 1 ;;
+    all) if [ $# -gt 1 ]; then echo "Use either all or host names." >&2; exit 1; fi ;;
+  esac
+done
 if [ "$*" = all ]; then branch=${branch:-deploy}; fi
 
 if [ -n "$branch" ]; then

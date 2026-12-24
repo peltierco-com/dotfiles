@@ -1,2 +1,5 @@
 result
 result-*
+# age private keys; they belong outside the repo, this is a safety net
+admin.txt
+recovery.txt

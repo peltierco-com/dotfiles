@@ -4,6 +4,7 @@
 # Bitwarden holds sops-age-admin, fleet/<name>/ssh_host_key and fleet/<name>/luks, all secure notes.
 if [ $# -ne 2 ]; then echo "usage: install <name> <ip>" >&2; exit 1; fi
 name=$1 ip=$2 host=hosts/$name
+top=$(git rev-parse --show-toplevel); cd "$top"   # paths below are relative to the repo
 temp=$(mktemp -d); trap 'rm -rf "$temp"' EXIT
 root=$temp/root; key=$root/etc/ssh/ssh_host_ed25519_key
 install -d -m755 "$root/etc/ssh"
@@ -81,7 +82,8 @@ SOPS_AGE_KEY=$admin bash scripts/sops-sync.sh
 # 3. hardware: boot the NixOS installer in RAM if needed, then scan
 nixos-anywhere --flake ".#$name" --phases kexec --target-host "root@$ip"   # --flake is required, but nothing is built
 # one string: ssh joins its arguments, so the remote shell would split 'nix-command flakes'
-remote "nix --extra-experimental-features 'nix-command flakes' run nixpkgs#nixos-facter" > "$host/facter.json"
+remote "nix --extra-experimental-features 'nix-command flakes' run nixpkgs#nixos-facter" > "$temp/facter.json"
+mv "$temp/facter.json" "$host/facter.json"   # only a complete scan: an empty file breaks evaluation
 git add "$host" .sops.yaml   # flakes only see tracked files
 if [ -d secrets ]; then git add secrets; fi
 

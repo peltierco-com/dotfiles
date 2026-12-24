@@ -5,7 +5,7 @@ exec 9>/var/lock/fleet-backup
 flock -n 9 || exit 0   # the last run is still going
 
 # every folder in the repo's hosts/ is a host; if GitHub can't be reached, use the last list
-curl -fsS --max-time 30 https://api.github.com/repos/peltierco-com/dotfiles/contents/hosts |
+curl -fsS --max-time 30 https://api.github.com/repos/peltierco-com/fleet/contents/hosts |
   jq -r '.[] | select(.type == "dir").name' > hosts.new
 if [ -s hosts.new ]; then mv hosts.new hosts; fi
 

@@ -3,7 +3,7 @@
 # With names: deploys this checkout, or <branch> from GitHub with -b.
 # With all: deploys every host from GitHub's deploy branch (or <branch>), never this checkout.
 # Each host builds its own system, so it pulls from the cache. Reaches hosts as root@<name>.
-repo=https://github.com/peltierco-com/dotfiles.git
+repo=https://github.com/peltierco-com/fleet.git
 export NIX_SSHOPTS="-o ConnectTimeout=5"   # skip hosts that are off instead of hanging
 branch=""
 if [ "${1:-}" = -b ]; then branch=${2:?usage: -b <branch>}; shift 2; fi
@@ -15,7 +15,7 @@ if [ "$*" = all ]; then branch=${branch:-deploy}; fi
 if [ -n "$branch" ]; then
   rev=$(git ls-remote "$repo" "refs/heads/$branch" | cut -f1)
   if [ -z "$rev" ]; then echo "No branch $branch on GitHub." >&2; exit 1; fi
-  flake="github:peltierco-com/dotfiles/$rev"   # pinned, so every host gets the same commit
+  flake="github:peltierco-com/fleet/$rev"   # pinned, so every host gets the same commit
   echo "Deploying $branch at ${rev:0:8}"
 else
   flake=.

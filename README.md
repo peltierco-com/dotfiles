@@ -1,4 +1,4 @@
-# dotfiles
+# fleet
 
 NixOS fleet: one flake declares every host. See the fleet plan for the full design.
 
@@ -90,9 +90,9 @@ just builds on the host. Hosts that are off or unreachable are listed at the end
 One-time setup:
 
 1. A host installed before this change still runs comin and refuses root. Once this is on main and built, switch it
-   once from the host: `ssh <name> sudo nixos-rebuild switch --flake github:peltierco-com/dotfiles/deploy#<name>`.
+   once from the host: `ssh <name> sudo nixos-rebuild switch --flake github:peltierco-com/fleet/deploy#<name>`.
 2. Create a private GitHub App under your account, no webhook, with read and write access to Contents and Pull
-   requests only. Install it on `dotfiles` only. Save its Client ID as the Actions variable `APP_CLIENT_ID`
+   requests only. Install it on `fleet` only. Save its Client ID as the Actions variable `APP_CLIENT_ID`
    and a private key as the Actions secret `APP_PRIVATE_KEY`. The weekly flake.lock PR uses it, because a PR
    opened with the default token wouldn't run CI. CI also uses it to push `deploy`.
 3. Add `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET` to the repo's Dependabot secrets too, since Dependabot PRs

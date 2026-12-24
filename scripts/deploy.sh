@@ -17,6 +17,12 @@ if [ -n "$branch" ]; then
   if [ -z "$rev" ]; then echo "No branch $branch on GitHub." >&2; exit 1; fi
   flake="github:peltierco-com/fleet/$rev"   # pinned, so every host gets the same commit
   echo "Deploying $branch at ${rev:0:8}"
+  if [ "$branch" = deploy ]; then   # only a warning: main may have a commit that fails to build
+    main=$(git ls-remote "$repo" refs/heads/main | cut -f1) || main=$rev
+    if [ "$main" != "$rev" ]; then
+      echo "Warning: main is at ${main:0:8}, which isn't on deploy yet. CI may still be building it, or it failed." >&2
+    fi
+  fi
 else
   flake=.
   if ! git diff --quiet HEAD; then echo "Uncommitted changes: hosts will report a dirty revision." >&2; fi

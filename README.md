@@ -1,6 +1,6 @@
 # fleet
 
-NixOS fleet: one flake declares every host. See the fleet plan for the full design.
+NixOS fleet: one flake declares every host.
 
 ```
 flake.nix          hosts are discovered from hosts/<name>/
@@ -11,6 +11,7 @@ modules/common.nix level 1: every host
 modules/profiles/  level 2: cloud, server, workstation (one per host)
 modules/services/  level 3: fleet.services.<name>.enable
 hosts/<name>/      default.nix, age.pub, facter.json, secrets.yaml
+archive/           retired hosts, not built; to bring one back, move its directory to hosts/
 keys/              admin.pub, recovery.pub (age public keys)
 scripts/install.sh nix run .#install -- <name> <ip>
 scripts/sops-sync.sh nix run .#sops-sync: regenerate .sops.yaml, re-encrypt
@@ -81,25 +82,24 @@ nix run .#deploy -- test hp800           # activate without a boot entry; a rebo
 
 If main has a commit that CI hasn't moved `deploy` to yet, the script warns you and deploys the older one.
 
-Every host needs `all`, so a bare `nix run .#deploy` does nothing, and it always comes from GitHub, never from your checkout. Each host builds its own system over SSH
-as `root@<name>`, so it copies from the cache instead of from your machine; a commit CI hasn't built still works, it
-just builds on the host. Hosts that are off or unreachable are listed at the end; deploy them later. To roll back,
-`git revert` on main and deploy once CI moves `deploy`, or pick an older boot entry.
+To deploy every host you must say `all`, so a bare `nix run .#deploy` does nothing. `all` always comes from GitHub,
+never from your checkout. Each host builds its own system over SSH as `root@<name>`, so it copies from the cache
+instead of from your machine; a commit CI hasn't built still works, it just builds on the host. Hosts that are off or
+unreachable are listed at the end; deploy them later. To roll back, `git revert` on main and deploy once CI moves
+`deploy`, or pick an older boot entry.
 
 One-time setup:
 
-1. A host installed before this change still runs comin and refuses root. Once this is on main and built, switch it
-   once from the host: `ssh <name> sudo nixos-rebuild switch --flake github:peltierco-com/fleet/deploy#<name>`.
-2. Create two private GitHub Apps under your account, no webhook, installed on `fleet` only. Save each one's Client ID
+1. Create two private GitHub Apps under your account, no webhook, installed on `fleet` only. Save each one's Client ID
    as an Actions variable and a private key as an Actions secret:
    - The fleet App pushes `deploy`: read and write access to Contents only, saved as `APP_CLIENT_ID` and
      `APP_PRIVATE_KEY`.
    - The lock App opens the weekly flake.lock PR, because a PR opened with the default token wouldn't run CI: read and
      write access to Contents and Pull requests only, saved as `LOCK_APP_CLIENT_ID` and `LOCK_APP_PRIVATE_KEY`. It runs
      next to third-party actions, so never let it bypass the `deploy` rule.
-3. Add `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET` to the repo's Dependabot secrets too, since Dependabot PRs
+2. Add `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET` to the repo's Dependabot secrets too, since Dependabot PRs
    can't read Actions secrets.
-4. Branch rules (Settings, Rules): `main` requires a PR and the `build` check, and blocks force pushes and
+3. Branch rules (Settings, Rules): `main` requires a PR and the `build` check, and blocks force pushes and
    deletion. `deploy` blocks force pushes, deletion and all updates, with the fleet App as its only bypass;
    CI pushes `deploy` with that App's token.
 
@@ -111,12 +111,12 @@ Create `hosts/<name>/default.nix`:
 {
   imports = [ ../../modules/profiles/server.nix ];   # exactly one profile
   fleet.disk.device = "/dev/disk/by-id/...";         # from `ls -l /dev/disk/by-id/`
-  system.stateVersion = "26.11";                     # release at install; never change
+  system.stateVersion = "27.05";                     # release at install; never change
 }
 ```
 
 Boot the target: physical machines from the installer ISO (`nix build .#installer`), cloud servers in their
-provider's rescue system. Then run `nix run .#install -- <name> <ip>` (see the plan). It saves the host's age key in
+provider's rescue system. Then run `nix run .#install -- <name> <ip>`. It saves the host's age key in
 `hosts/<name>/age.pub`, regenerates `.sops.yaml` and re-encrypts the secrets, so open a PR with `hosts/<name>/`,
 `.sops.yaml` and `secrets/` afterwards. Add a `Host <name>` entry with its IP to `~/.ssh/config` (`User admin`), so
 `ssh <name>`, `nix run .#deploy` and `nix run .#status` reach it.

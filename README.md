@@ -79,6 +79,8 @@ nix run .#deploy -- boot dell3420        # activate at next reboot
 nix run .#deploy -- test hp800           # activate without a boot entry; a reboot undoes it
 ```
 
+If main has a commit that CI hasn't moved `deploy` to yet, the script warns you and deploys the older one.
+
 Every host needs `all`, so a bare `nix run .#deploy` does nothing, and it always comes from GitHub, never from your checkout. Each host builds its own system over SSH
 as `root@<name>`, so it copies from the cache instead of from your machine; a commit CI hasn't built still works, it
 just builds on the host. Hosts that are off or unreachable are listed at the end; deploy them later. To roll back,

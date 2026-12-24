@@ -19,7 +19,7 @@ scripts/deploy.sh  nix run .#deploy -- [-b <branch>] [switch|boot|test] all|<nam
 scripts/status.sh  nix run .#status: which commit each host runs
 .sops.yaml         who can decrypt what (generated; don't edit)
 nas/               for the NAS: Attic compose stack, backup script, Tailscale policy
-.github/           build (every host, then deploy), weekly flake.lock PR, Dependabot
+.github/           build (every host, then deploy), Dependabot
 ```
 
 ## One-time setup
@@ -88,15 +88,14 @@ instead of from your machine; a commit CI hasn't built still works, it just buil
 unreachable are listed at the end; deploy them later. To roll back, `git revert` on main and deploy once CI moves
 `deploy`, or pick an older boot entry.
 
+To update nixpkgs and the other inputs, run `nix flake update`, commit `flake.lock` and open a PR. Once CI passes, merge
+and deploy as above. Nothing does this on a schedule.
+
 One-time setup:
 
-1. Create two private GitHub Apps under your account, no webhook, installed on `fleet` only. Save each one's Client ID
-   as an Actions variable and a private key as an Actions secret:
-   - The fleet App pushes `deploy`: read and write access to Contents only, saved as `APP_CLIENT_ID` and
-     `APP_PRIVATE_KEY`.
-   - The lock App opens the weekly flake.lock PR, because a PR opened with the default token wouldn't run CI: read and
-     write access to Contents and Pull requests only, saved as `LOCK_APP_CLIENT_ID` and `LOCK_APP_PRIVATE_KEY`. It runs
-     next to third-party actions, so never let it bypass the `deploy` rule.
+1. Create a private GitHub App (the fleet App) under your account, no webhook, installed on `fleet` only, with read and
+   write access to Contents only. It pushes `deploy`. Save its Client ID as the Actions variable `APP_CLIENT_ID` and a
+   private key as the Actions secret `APP_PRIVATE_KEY`.
 2. Add `TS_OAUTH_CLIENT_ID` and `TS_OAUTH_SECRET` to the repo's Dependabot secrets too, since Dependabot PRs
    can't read Actions secrets.
 3. Branch rules (Settings, Rules): `main` requires a PR and the `build` check, and blocks force pushes and

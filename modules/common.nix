@@ -27,6 +27,7 @@ in {
     nix.optimise.automatic = true;
     boot.loader.systemd-boot.configurationLimit = 10;
     boot.loader.grub.configurationLimit = 10;   # cloud servers
+    boot.loader.systemd-boot.editor = false;    # editing a boot entry at the console would give root without a password
 
     # key-only SSH, and users exist only as declared here. root takes keys too: deploys log in as root.
     services.openssh = {

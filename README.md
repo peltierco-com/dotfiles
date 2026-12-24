@@ -181,8 +181,10 @@ ssh-keygen -R <name>; ssh-keygen -R <ip>
 ssh-keygen -R <name> -f /mnt/tank/appdata/fleet-backup/known_hosts   # on Unraid
 ```
 
-To remove a host, delete its directory and run `nix run .#sops-sync`. For a cloud server, also remove its node in the
-Tailscale console. If it was compromised, rotate every secret it could read.
+To remove a host, delete its directory and run `SOPS_AGE_KEY_FILE=admin.txt nix run .#sops-sync`. This also gives each
+file the host could read a new data key, so it can't decrypt later versions. It can still decrypt the old ones in git
+history: if it was compromised, change every secret it could read. For a cloud server, also remove its node in the
+Tailscale console.
 
 ## Backups
 

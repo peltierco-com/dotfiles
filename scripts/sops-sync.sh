@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # nix run .#sops-sync
 # Regenerate .sops.yaml from keys/*.pub and hosts/*/age.pub, then re-encrypt every secrets file.
+# updatekeys keeps a file's data key, which a removed host may still have, so removing one also rotates that key.
 shopt -s nullglob
 admins=(keys/*.pub)   # admin and recovery age keys
 rule() {   # rule <path regex> <age.pub files>
@@ -16,4 +17,16 @@ rule() {   # rule <path regex> <age.pub files>
   rule 'secrets/wifi\.env$' "${workstations[@]}"
   rule 'secrets/common\.yaml$' hosts/*/age.pub
 } > .sops.yaml
-for f in secrets/* hosts/*/secrets.yaml; do sops updatekeys -y "$f"; done
+recipients() { sed -nE 's/.*recipient[:=] *(age1[0-9a-z]+).*/\1/p' "$1" | sort -u; }
+backup=$(mktemp); trap 'rm -f "$backup"' EXIT
+for f in secrets/* hosts/*/secrets.yaml; do
+  cp "$f" "$backup"
+  sops updatekeys -y "$f"
+  if [ -n "$(comm -23 <(recipients "$backup") <(recipients "$f"))" ]; then
+    echo "Recipient removed from $f: rotating its data key"
+    if ! sops rotate -i "$f"; then
+      cp "$backup" "$f"   # keep the old recipients, so the next run tries again
+      echo "Could not rotate $f; restored it." >&2; exit 1
+    fi
+  fi
+done

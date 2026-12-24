@@ -1,17 +1,18 @@
 // Tailscale access policy (admin console > Access controls). Merge into yours.
-// Tagged nodes (cloud servers) reach only the cache, through the subnet route.
+// Tagged nodes (cloud servers) reach only Traefik, which serves the cache, through the subnet route.
+// That port also serves every other site behind Traefik; limit those in Traefik if cloud servers shouldn't reach them.
 {
-  "hosts": { "attic": "192.168.64.50" },   // ATTIC_IP
+  "hosts": { "traefik": "192.168.64.53" },   // attic.peltierco.com
   "tagOwners": {
     "tag:cloud": ["autogroup:admin"],
   },
   "acls": [
     // your own devices keep full access; replaces the default allow-all rule
     { "action": "accept", "src": ["autogroup:member"], "dst": ["*:*"] },
-    { "action": "accept", "src": ["tag:cloud"], "dst": ["attic:8080"] },
+    { "action": "accept", "src": ["tag:cloud"], "dst": ["traefik:443"] },
   ],
   // Tailscale checks these on every policy save and rejects a policy that breaks them.
   "tests": [
-    { "src": "tag:cloud", "accept": ["192.168.64.50:8080"], "deny": ["192.168.64.50:22", "192.168.64.1:443"] },
+    { "src": "tag:cloud", "accept": ["192.168.64.53:443"], "deny": ["192.168.64.53:22", "192.168.64.50:8080", "192.168.64.1:443"] },
   ],
 }

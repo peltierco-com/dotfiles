@@ -42,7 +42,7 @@
           type = "app";
           program = lib.getExe (pkgs.writeShellApplication {
             inherit name;
-            runtimeInputs = with pkgs; [ nixos-anywhere nixos-rebuild ssh-to-age sops bitwarden-cli git openssh jq attic-client ];
+            runtimeInputs = with pkgs; [ nixos-anywhere nixos-rebuild ssh-to-age sops bitwarden-cli git openssh jq curl attic-client ];
             text = builtins.readFile ./scripts/${f};
           });
         }) (builtins.readDir ./scripts);

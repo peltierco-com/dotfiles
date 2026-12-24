@@ -14,7 +14,7 @@ in {
   config = {
     nix.settings = {
       # the fleet cache on the NAS, next to cache.nixos.org; Nix checks signatures
-      substituters = [ "http://192.168.64.50:8080/fleet" ];
+      substituters = [ "https://attic.peltierco.com/fleet" ];
       trusted-public-keys = [ "fleet:BnC8LNRmbUBT9GaRa5MUx3EBaHXZqJu6CT8BQl7oV6k=" ];
       connect-timeout = 5;   # off the LAN, fall through quickly
       fallback = true;       # build locally rather than fail

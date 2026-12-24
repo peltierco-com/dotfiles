@@ -39,10 +39,12 @@ nas/               for the NAS: Attic compose stack, backup script, Tailscale po
 
 ## Binary cache (Attic on the NAS)
 
-1. Tailscale admin console, Access controls: merge in `nas/tailscale-policy.hujson` (`attic` is `ATTIC_IP`).
+1. Tailscale admin console, Access controls: merge in `nas/tailscale-policy.hujson` (`traefik` is the address of
+   `attic.peltierco.com`).
 2. On the NAS, copy `nas/attic/` to `/mnt/user/appdata/attic` (on the SSD cache pool), copy
    `.env.example` to `.env` and fill it in, then start the stack with Compose Manager.
-   The subnet router must advertise the macvlan subnet.
+   The subnet router must advertise the macvlan subnet. Traefik on the NAS serves Attic as `https://attic.peltierco.com`
+   with a publicly trusted certificate and forwards to `http://ATTIC_IP:8080`; its config isn't in this repo.
 3. Mint tokens on the NAS, in `/mnt/user/appdata/attic`:
    ```sh
    atticadm() { docker compose exec attic atticadm -f /data/server.toml "$@"; }
@@ -53,7 +55,7 @@ nas/               for the NAS: Attic compose stack, backup script, Tailscale po
 4. Create the cache from any LAN machine:
    ```sh
    nix shell nixpkgs#attic-client
-   attic login fleet http://192.168.64.50:8080 <admin token>
+   attic login fleet https://attic.peltierco.com <admin token>
    attic cache create fleet
    attic cache configure fleet --public   # pull without a token; LAN and tailnet only
    attic cache info fleet                 # prints the public key
@@ -64,6 +66,7 @@ nas/               for the NAS: Attic compose stack, backup script, Tailscale po
    used the same machine. Attic saves the login in `~/.config/attic/config.toml`, so later builds don't ask.
 
 When the token expires, mint a new one (step 3), update the note and run `nix run .#build -- --login` again.
+A leaked token can't be revoked by itself: put a new `ATTIC_TOKEN_SECRET` in `.env`, restart the stack and mint new ones.
 
 `nix run .#build` now pushes every host to the cache.
 
@@ -238,4 +241,4 @@ Once the host checks out, destroy `rpool/home-old` and `rpool/var-old` on it.
 a checkout with uncommitted changes; the commit shown is the one those changes sit on).
 
 To check that a host pulls from the cache, merge any change to it, run `nix run .#build` on main, then deploy it: the
-output should show paths copied from `http://192.168.64.50:8080/fleet`, not built.
+output should show paths copied from `https://attic.peltierco.com/fleet`, not built.

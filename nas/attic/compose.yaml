@@ -1,7 +1,8 @@
 # Attic binary cache on the NAS. Copy this directory to /mnt/user/appdata/attic,
 # fill in .env, and run it with the Docker Compose Manager plugin.
-# It sits on the LAN macvlan at http://${ATTIC_IP}:8080; the tailnet reaches it
-# through the subnet route that already covers that network.
+# Clients use https://attic.peltierco.com: Traefik on the NAS (192.168.64.53, not in this repo) ends TLS
+# and forwards to http://${ATTIC_IP}:8080 on the LAN macvlan. The tailnet reaches Traefik through the
+# subnet route that already covers that network.
 services:
   attic:
     image: ghcr.io/zhaofengli/attic@sha256:18574aba70fc89d2b695273fbe2e7b2f8ad7e8e786b4cc535124fbe14bada1d0

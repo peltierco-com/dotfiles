@@ -8,8 +8,9 @@ login=""
 if [ "${1:-}" = --login ]; then login=1; shift; fi
 if [ $# -ne 0 ]; then echo "usage: build [--login]" >&2; exit 1; fi
 
-# attic keeps the login in its config file, so Bitwarden is only needed once per token
-if ! grep -qsF '[servers.fleet]' "${XDG_CONFIG_HOME:-$HOME/.config}/attic/config.toml"; then login=1; fi
+url=https://attic.peltierco.com
+# attic keeps the login in its config file, so Bitwarden is only needed once per token (or if the URL changes)
+if ! grep -qsF "endpoint = \"$url\"" "${XDG_CONFIG_HOME:-$HOME/.config}/attic/config.toml"; then login=1; fi
 if [ -n "$login" ]; then
   status=$(bw status | jq -r .status)
   if [ "$status" = unauthenticated ]; then echo "Bitwarden is not logged in. Run: bw login" >&2; exit 1; fi
@@ -25,11 +26,16 @@ if [ -n "$login" ]; then
   if [ -z "$token" ]; then
     echo "Bitwarden needs exactly one secure note named attic-build-token, with the token as its notes." >&2; exit 1
   fi
-  attic login fleet http://192.168.64.50:8080 "$token"
+  attic login fleet "$url" "$token"
   unset token
 fi
 if ! attic cache info fleet:fleet > /dev/null; then   # check now, not after a long build; it's public, so this doesn't test the token
   echo "Can't reach the fleet cache. Is this machine on the LAN or tailnet?" >&2; exit 1
+fi
+# attic pushes, with the token, to whatever address the server advertises, so don't let that be plain HTTP
+api=$(curl -fsS "$url/_api/v1/cache-config/fleet" | jq -r .api_endpoint)
+if [ "${api%/}" != "$url" ]; then
+  echo "The cache advertises $api, not $url. Update api-endpoint in server.toml on the NAS and restart Attic." >&2; exit 1
 fi
 rev=$(git rev-parse HEAD)
 dirty=""

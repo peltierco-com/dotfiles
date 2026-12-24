@@ -26,16 +26,13 @@ nas/               for the NAS: Attic compose stack, backup script, Tailscale po
 1. Put your SSH public key in `admin-keys.nix`.
 2. Create the admin and recovery age keys, and put their public keys in `keys/admin.pub` and `keys/recovery.pub`:
    ```sh
-   nix shell nixpkgs#age -c age-keygen -o admin.txt      # save in your password manager
+   nix shell nixpkgs#age -c age-keygen -o admin.txt      # save in Bitwarden, see step 3
    nix shell nixpkgs#age -c age-keygen -o recovery.txt   # keep offline, e.g. on paper
    ```
    Then delete the local files and run `nix run .#sops-sync`. To edit secrets, point sops at the admin key with `SOPS_AGE_KEY_FILE`.
-3. Set up [pass](https://www.passwordstore.org/), where the install script keeps host SSH keys and LUKS passphrases:
-   ```sh
-   nix shell nixpkgs#gnupg nixpkgs#pass
-   gpg --quick-generate-key "Your Name <you@example.com>"   # skip if you have a GPG key
-   pass init you@example.com
-   ```
+3. Save the contents of `admin.txt` in Bitwarden as a secure note named `sops-age-admin`, before deleting the file, and
+   log in the CLI once with `nix run nixpkgs#bitwarden-cli -- login`. The install script asks for your master password,
+   reads that note, and keeps host SSH keys and LUKS passphrases in Bitwarden too.
 4. `nix flake lock` and commit `flake.lock`.
 5. In the repo's security settings, turn on secret scanning and push protection.
 
@@ -145,7 +142,7 @@ enable Rescue (linux64) and reboot, then use `profiles/cloud.nix` and the disk f
 
 ### Workstations
 
-The install script asks for the disk passphrase, stores it in pass as `fleet/<name>/luks` and passes it to disko.
+The install script asks for the disk passphrase, stores it in Bitwarden as `fleet/<name>/luks` and passes it to disko.
 You type it at each boot. A replacement reuses the stored one.
 
 Every workstation joins the WPA2 networks in `secrets/wifi.env`. SSIDs and passwords are encrypted; the names aren't.
@@ -165,8 +162,24 @@ home_psk='the password'
 ## Replacing a host
 
 Same name, new machine or disk: boot it as for a new host and run `nix run .#install -- <name> <ip>`. The script
-restores the host's SSH key from pass, so its secrets decrypt with no re-encryption. Commit the new `facter.json`.
+restores the host's SSH key from Bitwarden, so its secrets decrypt with no re-encryption. Commit the new `facter.json`.
 Data is not carried over; restore it from [Backups](#backups). Rehearse this once on a server before you depend on it.
+
+If you restore `/home` and `/var` from the backups, follow the steps there and skip this one. If you start empty, the
+new pool shares no snapshots with the old backups, so set those aside on Unraid or the host's backups fail. Destroy the
+renamed dataset once you no longer need it:
+
+```sh
+zfs rename tank/fleet/<name> tank/fleet-<name>-old
+```
+
+To give a host a new identity instead, first delete its `age.pub` and its `fleet/<name>/ssh_host_key` item in Bitwarden.
+Its SSH host key then changes, so afterwards clear the old one on every machine that connects to it, and on Unraid:
+
+```sh
+ssh-keygen -R <name>; ssh-keygen -R <ip>
+ssh-keygen -R <name> -f /mnt/tank/appdata/fleet-backup/known_hosts   # on Unraid
+```
 
 To remove a host, delete its directory and run `nix run .#sops-sync`. For a cloud server, also remove its node in the
 Tailscale console. If it was compromised, rotate every secret it could read.
